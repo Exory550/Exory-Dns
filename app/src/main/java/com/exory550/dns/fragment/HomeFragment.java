@@ -183,11 +183,11 @@ public class HomeFragment extends ToolbarFragment {
         boolean doh = method >= ProviderPicker.DNS_QUERY_METHOD_HTTPS_IETF;
 
         // Cloudflare, Google and Quad9; AdGuard filters content, so it is never picked here
-        List<AbstractDnsServer> servers = new ArrayList<>();
+        List<Integer> ids = new ArrayList<>();
         for (int family = 0; family < ServerChoice.ADGUARD; family++) {
-            servers.add(DnsServerHelper.getServerById(String.valueOf(ServerChoice.convert(family * 2, doh, false))));
+            ids.add(ServerChoice.convert(family * 2, doh, false));
             if (!doh) {
-                servers.add(DnsServerHelper.getServerById(String.valueOf(family * 2 + 1)));
+                ids.add(family * 2 + 1);
             }
         }
 
@@ -198,7 +198,8 @@ public class HomeFragment extends ToolbarFragment {
         new Thread(() -> {
             List<long[]> results = Collections.synchronizedList(new ArrayList<>());
             List<Thread> threads = new ArrayList<>();
-            for (AbstractDnsServer server : servers) {
+            for (int id : ids) {
+                AbstractDnsServer server = DnsServerHelper.getServerById(String.valueOf(id));
                 Thread thread = new Thread(() -> {
                     long best = -1;
                     for (int i = 0; i < 3; i++) {
@@ -208,7 +209,7 @@ public class HomeFragment extends ToolbarFragment {
                         }
                     }
                     if (best >= 0) {
-                        results.add(new long[]{best, Integer.parseInt(server.getId())});
+                        results.add(new long[]{best, id});
                     }
                 });
                 threads.add(thread);
