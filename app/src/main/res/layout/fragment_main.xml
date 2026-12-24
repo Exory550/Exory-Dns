@@ -12,18 +12,19 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="24dp"
+        android:clipToPadding="false">
 
         <ImageView
             android:id="@+id/imageView_icon"
-            android:layout_width="96dp"
-            android:layout_height="96dp"
+            android:layout_width="88dp"
+            android:layout_height="88dp"
             android:contentDescription="@string/app_name"/>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="4dp"
             android:text="@string/app_name"
             android:textSize="24sp"
             android:textStyle="bold"/>
@@ -74,6 +75,7 @@
 
             <TextView
                 android:id="@+id/textView_primary"
+                android:textColor="?android:attr/textColorPrimary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="18sp"
@@ -88,6 +90,7 @@
 
             <TextView
                 android:id="@+id/textView_secondary"
+                android:textColor="?android:attr/textColorPrimary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="18sp"
@@ -118,6 +121,7 @@
 
                 <TextView
                 android:id="@+id/textView_latency"
+                android:textColor="?android:attr/textColorPrimary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="18sp"
@@ -139,6 +143,7 @@
 
                 <TextView
                 android:id="@+id/textView_protocol"
+                android:textColor="?android:attr/textColorPrimary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="18sp"

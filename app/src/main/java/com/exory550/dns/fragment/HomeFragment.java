@@ -70,6 +70,7 @@ public class HomeFragment extends ToolbarFragment {
         boolean dark = Daedalus.isDarkTheme();
 
         ImageButton button = view.findViewById(R.id.button_activate);
+        button.setBackgroundResource(dark ? R.drawable.bg_power_dark : R.drawable.bg_power);
         button.setSelected(active);
         button.setContentDescription(getString(active ? R.string.cd_power_off : R.string.cd_power_on));
 
@@ -82,7 +83,7 @@ public class HomeFragment extends ToolbarFragment {
         ((TextView) view.findViewById(R.id.textView_hint))
                 .setText(active ? R.string.home_hint_on : R.string.home_hint_off);
 
-        float elevation = 3 * getResources().getDisplayMetrics().density;
+        float elevation = 1.5f * getResources().getDisplayMetrics().density;
         for (int id : new int[]{R.id.card_dns, R.id.card_info}) {
             View card = view.findViewById(id);
             int padding = card.getPaddingLeft();
