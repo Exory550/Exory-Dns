@@ -46,11 +46,18 @@ public class Daedalus extends Application {
     private static final String SHORTCUT_ID_ACTIVATE = "shortcut_activate";
 
     public static final List<DnsServer> DNS_SERVERS = new ArrayList<DnsServer>() {{
-        add(new DnsServer("101.101.101.101", R.string.server_twnic_primary));
-        add(new DnsServer("101.102.103.104", R.string.server_twnic_secondary));
-        add(new DnsServer("rubyfish.cn/dns-query", R.string.server_rubyfish));
+        add(new DnsServer("1.1.1.1", R.string.server_cloudflare_primary));
+        add(new DnsServer("1.0.0.1", R.string.server_cloudflare_secondary));
+        add(new DnsServer("8.8.8.8", R.string.server_google_primary));
+        add(new DnsServer("8.8.4.4", R.string.server_google_secondary));
+        add(new DnsServer("9.9.9.9", R.string.server_quad9_primary));
+        add(new DnsServer("149.112.112.112", R.string.server_quad9_secondary));
+        add(new DnsServer("94.140.14.14", R.string.server_adguard_primary));
+        add(new DnsServer("94.140.15.15", R.string.server_adguard_secondary));
         add(new DnsServer("cloudflare-dns.com/dns-query", R.string.server_cloudflare));
         add(new DnsServer("dns.google/dns-query", R.string.server_google_ietf));
+        add(new DnsServer("dns.quad9.net/dns-query", R.string.server_quad9));
+        add(new DnsServer("dns.adguard-dns.com/dns-query", R.string.server_adguard));
         add(new DnsServer("dns.google/resolve", R.string.server_google_json));
     }};
 
