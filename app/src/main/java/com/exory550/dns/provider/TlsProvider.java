@@ -6,7 +6,10 @@ import com.exory550.dns.util.Logger;
 import com.exory550.dns.server.AbstractDnsServer;
 import org.pcap4j.packet.IpPacket;
 
+import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLPeerUnverifiedException;
+import javax.net.ssl.SSLSocket;
 import java.io.DataOutputStream;
 import java.net.DatagramPacket;
 import java.net.Socket;
@@ -39,6 +42,17 @@ public class TlsProvider extends TcpProvider{
             //TODO: SNI
 
             service.protect(dnsSocket);
+
+            // A plain SSLSocket checks the chain only, not who the certificate was issued to
+            SSLSocket tls = (SSLSocket) dnsSocket;
+            tls.setSoTimeout(5000);
+            tls.startHandshake();
+            if (!HttpsURLConnection.getDefaultHostnameVerifier()
+                    .verify(outPacket.getAddress().getHostAddress(), tls.getSession())) {
+                tls.close();
+                throw new SSLPeerUnverifiedException("DoT certificate does not match "
+                        + outPacket.getAddress().getHostAddress());
+            }
 
             DataOutputStream dos = new DataOutputStream(dnsSocket.getOutputStream());
             byte[] packet = processUdpPacket(outPacket, parsedPacket);

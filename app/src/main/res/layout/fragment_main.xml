@@ -103,8 +103,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:orientation="horizontal"
-            android:padding="16dp"
-            android:visibility="gone">
+            android:padding="16dp">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -129,6 +128,10 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/cell_protocol"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -149,6 +152,30 @@
                 android:textSize="18sp"
                 android:textStyle="bold"/>
             </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/card_tools"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/switch_adblock"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="@string/home_adblock"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="16sp"/>
+
+            <Button
+                android:id="@+id/button_fastest"
+                style="@style/Widget.AppCompat.Button.Borderless.Colored"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/fastest_find"/>
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

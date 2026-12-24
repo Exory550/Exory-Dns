@@ -1,6 +1,15 @@
 package com.exory550.dns.fragment;
 
+import android.content.Context;
 import android.content.Intent;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.widget.SwitchCompat;
+import android.widget.Toast;
+import com.exory550.dns.util.HomeSettings;
+import com.exory550.dns.util.ServerChoice;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -52,6 +61,13 @@ public class HomeFragment extends ToolbarFragment {
                 startActivity(new Intent(getActivity(), MainActivity.class)
                         .putExtra(MainActivity.LAUNCH_FRAGMENT, MainActivity.FRAGMENT_SETTINGS)));
 
+        view.findViewById(R.id.cell_protocol).setOnClickListener(v -> chooseProtocol());
+        view.findViewById(R.id.button_fastest).setOnClickListener(v -> findFastest());
+        view.findViewById(R.id.switch_adblock).setOnClickListener(v -> {
+            HomeSettings.setAdBlocking(((SwitchCompat) v).isChecked());
+            applyChange();
+        });
+
         return view;
     }
 
@@ -84,7 +100,7 @@ public class HomeFragment extends ToolbarFragment {
                 .setText(active ? R.string.home_hint_on : R.string.home_hint_off);
 
         float elevation = 1.5f * getResources().getDisplayMetrics().density;
-        for (int id : new int[]{R.id.card_dns, R.id.card_info}) {
+        for (int id : new int[]{R.id.card_dns, R.id.card_info, R.id.card_tools}) {
             View card = view.findViewById(id);
             int padding = card.getPaddingLeft();
             card.setBackgroundResource(dark ? R.drawable.bg_card_dark : R.drawable.bg_card);
@@ -97,17 +113,19 @@ public class HomeFragment extends ToolbarFragment {
         ((TextView) view.findViewById(R.id.textView_secondary)).setText(
                 DnsServerHelper.getDescription(DnsServerHelper.getSecondary(), getContext()));
 
-        boolean showInfo = active && !Daedalus.getPrefs().getBoolean("settings_use_system_dns", false);
-        view.findViewById(R.id.card_info).setVisibility(showInfo ? View.VISIBLE : View.GONE);
-        if (showInfo) {
+        boolean systemDns = Daedalus.getPrefs().getBoolean("settings_use_system_dns", false);
+        view.findViewById(R.id.card_info).setVisibility(systemDns ? View.GONE : View.VISIBLE);
+        view.findViewById(R.id.card_tools).setVisibility(systemDns ? View.GONE : View.VISIBLE);
+        ((SwitchCompat) view.findViewById(R.id.switch_adblock)).setChecked(HomeSettings.isAdBlocking());
+        if (!systemDns) {
             showInfo(view);
         }
     }
 
     private void showInfo(View view) {
-        int method = ProviderPicker.getDnsQueryMethod();
+        int method = HomeSettings.method();
         String[] names = {"UDP", "TCP", "DoT", "DoH", "DoH"};
-        ((TextView) view.findViewById(R.id.textView_protocol)).setText(names[method]);
+        ((TextView) view.findViewById(R.id.textView_protocol)).setText(names[method] + "  \u25BE");
 
         TextView latency = view.findViewById(R.id.textView_latency);
         latency.setText("\u2026");
@@ -118,5 +136,126 @@ public class HomeFragment extends ToolbarFragment {
             long millis = Latency.measure(method, address, port);
             latency.post(() -> latency.setText(millis < 0 ? "\u2013" : millis + " ms"));
         }).start();
+    }
+
+    /** Shows the new settings, restarting the service first if it is running. */
+    private void applyChange() {
+        View view = getView();
+        if (view == null) {
+            return;
+        }
+        if (!DaedalusVpnService.isActivated()) {
+            showState(false);
+            return;
+        }
+        Context context = view.getContext().getApplicationContext();
+        Daedalus.deactivateService(context);
+        view.postDelayed(() -> {
+            Daedalus.activateService(context);
+            showState(true);
+        }, 600);
+    }
+
+    private void chooseProtocol() {
+        int[] methods = {ProviderPicker.DNS_QUERY_METHOD_UDP, ProviderPicker.DNS_QUERY_METHOD_TCP,
+                ProviderPicker.DNS_QUERY_METHOD_TLS, ProviderPicker.DNS_QUERY_METHOD_HTTPS_IETF};
+        String[] labels = {getString(R.string.protocol_udp), getString(R.string.protocol_tcp),
+                getString(R.string.protocol_dot), getString(R.string.protocol_doh)};
+        new AlertDialog.Builder(getActivity())
+                .setTitle(R.string.home_protocol)
+                .setItems(labels, (dialog, which) -> {
+                    if (HomeSettings.setMethod(methods[which])) {
+                        applyChange();
+                    } else {
+                        Toast.makeText(getContext(), R.string.protocol_custom_server, Toast.LENGTH_LONG).show();
+                    }
+                })
+                .show();
+    }
+
+    private void findFastest() {
+        if (HomeSettings.isAdBlocking()) {
+            Toast.makeText(getContext(), R.string.fastest_adblock, Toast.LENGTH_LONG).show();
+            return;
+        }
+        View view = getView();
+        int method = HomeSettings.method();
+        boolean doh = method >= ProviderPicker.DNS_QUERY_METHOD_HTTPS_IETF;
+
+        // Cloudflare, Google and Quad9; AdGuard filters content, so it is never picked here
+        List<AbstractDnsServer> servers = new ArrayList<>();
+        for (int family = 0; family < ServerChoice.ADGUARD; family++) {
+            servers.add(DnsServerHelper.getServerById(String.valueOf(ServerChoice.convert(family * 2, doh, false))));
+            if (!doh) {
+                servers.add(DnsServerHelper.getServerById(String.valueOf(family * 2 + 1)));
+            }
+        }
+
+        View button = view.findViewById(R.id.button_fastest);
+        button.setEnabled(false);
+        ((TextView) button).setText(R.string.fastest_testing);
+
+        new Thread(() -> {
+            List<long[]> results = Collections.synchronizedList(new ArrayList<>());
+            List<Thread> threads = new ArrayList<>();
+            for (AbstractDnsServer server : servers) {
+                Thread thread = new Thread(() -> {
+                    long best = -1;
+                    for (int i = 0; i < 3; i++) {
+                        long millis = Latency.measure(method, server.getAddress(), server.getPort());
+                        if (millis >= 0 && (best < 0 || millis < best)) {
+                            best = millis;
+                        }
+                    }
+                    if (best >= 0) {
+                        results.add(new long[]{best, Integer.parseInt(server.getId())});
+                    }
+                });
+                threads.add(thread);
+                thread.start();
+            }
+            try {
+                for (Thread thread : threads) {
+                    thread.join();
+                }
+            } catch (InterruptedException e) {
+                return;
+            }
+            Collections.sort(results, (a, b) -> Long.compare(a[0], b[0]));
+            view.post(() -> showFastest(results, doh));
+        }).start();
+    }
+
+    private void showFastest(List<long[]> results, boolean doh) {
+        View view = getView();
+        if (view == null || !isAdded()) {
+            return;
+        }
+        TextView button = view.findViewById(R.id.button_fastest);
+        button.setEnabled(true);
+        button.setText(R.string.fastest_find);
+        if (results.isEmpty()) {
+            Toast.makeText(getContext(), R.string.fastest_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        StringBuilder message = new StringBuilder();
+        for (long[] result : results) {
+            message.append(result[0]).append(" ms   ")
+                    .append(DnsServerHelper.getDescription(String.valueOf(result[1]), getContext()))
+                    .append('\n');
+        }
+        int best = (int) results.get(0)[1];
+        // IP servers come in pairs; for DoH the runner-up is the backup
+        int backup = doh ? (int) results.get(results.size() > 1 ? 1 : 0)[1] : best ^ 1;
+        new AlertDialog.Builder(getActivity())
+                .setTitle(R.string.fastest_result)
+                .setMessage(message.toString().trim())
+                .setPositiveButton(R.string.fastest_use, (dialog, which) -> {
+                    HomeSettings.setServers(best, backup);
+                    applyChange();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 }

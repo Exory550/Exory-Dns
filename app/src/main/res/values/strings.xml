@@ -131,4 +131,16 @@
     <string name="home_protocol">Protocol</string>
     <string name="settings_language">Language</string>
     <string name="language_system">Follow system</string>
+    <string name="home_adblock">Block ads (AdGuard)</string>
+    <string name="fastest_find">Find fastest server</string>
+    <string name="fastest_testing">Testing…</string>
+    <string name="fastest_result">Results</string>
+    <string name="fastest_use">Use fastest</string>
+    <string name="fastest_failed">No server answered</string>
+    <string name="fastest_adblock">Turn off ad blocking first</string>
+    <string name="protocol_udp">UDP (standard, not encrypted)</string>
+    <string name="protocol_tcp">TCP (not encrypted)</string>
+    <string name="protocol_dot">DoT (encrypted)</string>
+    <string name="protocol_doh">DoH (encrypted)</string>
+    <string name="protocol_custom_server">A custom server does not fit this protocol. Change it in Settings.</string>
 </resources>

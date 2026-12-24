@@ -84,6 +84,9 @@ public class GlobalConfigFragment extends PreferenceFragmentCompat {
         SwitchPreference advanced = findPreference("settings_advanced_switch");
         advanced.setOnPreferenceChangeListener((preference, newValue) -> {
             updateOptions((boolean) newValue, "settings_advanced");
+            if (!(boolean) newValue && com.exory550.dns.util.HomeSettings.setMethod(0)) {
+                ((ListPreference) findPreference("settings_dns_query_method")).setValue("0");
+            }
             return true;
         });
 

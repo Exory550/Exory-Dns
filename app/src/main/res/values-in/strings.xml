@@ -116,4 +116,16 @@
     <string name="home_protocol">Protokol</string>
     <string name="settings_language">Bahasa</string>
     <string name="language_system">Ikuti sistem</string>
+    <string name="home_adblock">Blokir iklan (AdGuard)</string>
+    <string name="fastest_find">Cari server tercepat</string>
+    <string name="fastest_testing">Menguji…</string>
+    <string name="fastest_result">Hasil pengujian</string>
+    <string name="fastest_use">Pakai tercepat</string>
+    <string name="fastest_failed">Tidak ada server yang menjawab</string>
+    <string name="fastest_adblock">Matikan blokir iklan dulu</string>
+    <string name="protocol_udp">UDP (biasa, tidak terenkripsi)</string>
+    <string name="protocol_tcp">TCP (tidak terenkripsi)</string>
+    <string name="protocol_dot">DoT (terenkripsi)</string>
+    <string name="protocol_doh">DoH (terenkripsi)</string>
+    <string name="protocol_custom_server">Server kustom tidak cocok dengan protokol ini. Ganti di Pengaturan.</string>
 </resources>
