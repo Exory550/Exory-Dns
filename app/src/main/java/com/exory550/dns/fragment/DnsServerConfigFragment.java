@@ -7,6 +7,7 @@ import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import com.exory550.dns.util.Hints;
 import com.google.android.material.snackbar.Snackbar;
 import com.exory550.dns.Daedalus;
 import com.exory550.dns.R;
@@ -56,6 +57,10 @@ public class DnsServerConfigFragment extends ConfigFragment {
         });
 
 
+        Hints.set(serverName, R.string.hint_server_name, Hints.TEXT);
+        Hints.set(serverAddress, R.string.hint_server_address, Hints.URL);
+        Hints.set(serverPort, R.string.hint_server_port, Hints.NUMBER);
+
         index = intent.getIntExtra(ConfigActivity.LAUNCH_ACTION_ID, ConfigActivity.ID_NONE);
         if (index != ConfigActivity.ID_NONE) {
             CustomDnsServer server = Daedalus.configurations.getCustomDNSServers().get(index);
@@ -85,7 +90,10 @@ public class DnsServerConfigFragment extends ConfigFragment {
                 String serverAddress = ((EditTextPreference) findPreference("serverAddress")).getText();
                 String serverPort = ((EditTextPreference) findPreference("serverPort")).getText();
 
-                if (serverName.equals("") | serverAddress.equals("") | serverPort.equals("")) {
+                // Only the host (or host/path for DoH) is wanted, not a scheme
+                serverAddress = serverAddress.trim().replaceFirst("^[A-Za-z]+://", "");
+
+                if (serverName.equals("") | serverAddress.equals("") | !serverPort.matches("[0-9]{1,5}")) {
                     Snackbar.make(getView(), R.string.notice_fill_in_all, Snackbar.LENGTH_LONG)
                             .setAction("Action", null).show();
                     break;

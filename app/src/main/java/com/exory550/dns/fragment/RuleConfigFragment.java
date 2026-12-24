@@ -13,6 +13,7 @@ import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import com.exory550.dns.util.Hints;
 import com.google.android.material.snackbar.Snackbar;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -89,6 +90,8 @@ public class RuleConfigFragment extends ConfigFragment {
             return true;
         });
 
+        Hints.set(ruleName, R.string.hint_rule_name, Hints.TEXT);
+
         final ListPreference ruleType = findPreference("ruleType");
         final String[] entries = {"Hosts", "DNSMasq"};
         String[] values = {"0", "1"};
@@ -110,6 +113,9 @@ public class RuleConfigFragment extends ConfigFragment {
             preference.setSummary((String) newValue);
             return true;
         });
+
+        Hints.set(ruleDownloadUrl, R.string.hint_rule_url, Hints.URL);
+        Hints.set(ruleFilename, R.string.hint_rule_filename, Hints.TEXT);
 
         ClickPreference ruleSync = findPreference("ruleSync");
         ruleSync.setOnPreferenceClickListener(preference -> {

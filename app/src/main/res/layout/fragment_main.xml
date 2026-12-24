@@ -35,6 +35,7 @@
             android:layout_height="200dp"
             android:layout_marginTop="12dp"
             android:background="@drawable/bg_power"
+            android:stateListAnimator="@animator/press_scale"
             android:scaleType="center"
             app:srcCompat="@drawable/ic_power"/>
 

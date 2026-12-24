@@ -2,28 +2,35 @@ package com.exory550.dns.fragment;
 
 import android.content.Context;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Message;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
+import androidx.appcompat.widget.ListPopupWindow;
 import com.exory550.dns.Daedalus;
 import com.exory550.dns.R;
-import com.exory550.dns.util.Logger;
 import com.exory550.dns.server.AbstractDnsServer;
 import com.exory550.dns.server.DnsServerHelper;
+import com.exory550.dns.service.DaedalusVpnService;
+import com.exory550.dns.util.Logger;
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
 import org.minidns.dnsmessage.DnsMessage;
 import org.minidns.dnsmessage.Question;
 import org.minidns.record.Record;
 import org.minidns.source.NetworkDataSource;
 
 import java.io.IOException;
+import java.net.IDN;
 import java.net.InetAddress;
-import java.net.SocketTimeoutException;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Daedalus Project
@@ -37,186 +44,267 @@ import java.util.Random;
  * (at your option) any later version.
  */
 public class DnsTestFragment extends ToolbarFragment {
-    private class Type {
-        private Record.TYPE type;
-        private String name;
+    private static final Record.TYPE[] TYPES = {Record.TYPE.A, Record.TYPE.AAAA, Record.TYPE.CNAME,
+            Record.TYPE.MX, Record.TYPE.TXT, Record.TYPE.NS, Record.TYPE.PTR, Record.TYPE.SOA, Record.TYPE.SRV};
+    private static final String DOMAIN_PATTERN =
+            "([A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?\\.)+[A-Za-z][A-Za-z0-9-]*\\.?";
 
-        private Type(String name, Record.TYPE type) {
-            this.name = name;
-            this.type = type;
-        }
+    private int serverIndex;
+    private int typeIndex;
+    /** Raised to make a running test stop reporting. */
+    private volatile int run;
 
-        private Record.TYPE getType() {
-            return type;
-        }
-
-        @Override
-        public String toString() {
-            return name;
-        }
+    private static class Result {
+        String server;
+        String domain;
+        String text;
+        long millis = -1;
     }
-
-    private static Thread mThread = null;
-    private static Runnable mRunnable = null;
-    private DnsTestHandler mHandler = null;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_dns_test, container, false);
 
-        final TextView textViewTestInfo = view.findViewById(R.id.textView_test_info);
+        List<AbstractDnsServer> servers = DnsServerHelper.getAllServers();
+        serverIndex = Math.max(0, Math.min(DnsServerHelper.getPosition(DnsServerHelper.getPrimary()), servers.size() - 1));
+        List<String> serverNames = new ArrayList<>();
+        for (AbstractDnsServer server : servers) {
+            serverNames.add(server.getName());
+        }
+        List<String> typeNames = new ArrayList<>();
+        for (Record.TYPE type : TYPES) {
+            typeNames.add(type.name());
+        }
 
-        final Spinner spinnerServerChoice = view.findViewById(R.id.spinner_server_choice);
-        ArrayAdapter spinnerArrayAdapter = new ArrayAdapter<>(getActivity(), android.R.layout.simple_list_item_1, DnsServerHelper.getAllServers());
-        spinnerServerChoice.setAdapter(spinnerArrayAdapter);
-        spinnerServerChoice.setSelection(DnsServerHelper.getPosition(DnsServerHelper.getPrimary()));
+        dropDown(view.findViewById(R.id.spinner_server_choice), R.string.test_label_server,
+                serverNames, serverIndex, index -> serverIndex = index);
+        dropDown(view.findViewById(R.id.spinner_type), R.string.test_label_type,
+                typeNames, typeIndex, index -> typeIndex = index);
 
-        ArrayList<Type> types = new ArrayList<Type>() {{
-            add(new Type("A", Record.TYPE.A));
-            add(new Type("NS", Record.TYPE.NS));
-            add(new Type("CNAME", Record.TYPE.CNAME));
-            add(new Type("SOA", Record.TYPE.SOA));
-            add(new Type("PTR", Record.TYPE.PTR));
-            add(new Type("MX", Record.TYPE.MX));
-            add(new Type("TXT", Record.TYPE.TXT));
-            add(new Type("AAAA", Record.TYPE.AAAA));
-            add(new Type("SRV", Record.TYPE.SRV));
-            add(new Type("OPT", Record.TYPE.OPT));
-            add(new Type("DS", Record.TYPE.DS));
-            add(new Type("RRSIG", Record.TYPE.RRSIG));
-            add(new Type("NSEC", Record.TYPE.NSEC));
-            add(new Type("DNSKEY", Record.TYPE.DNSKEY));
-            add(new Type("NSEC3", Record.TYPE.NSEC3));
-            add(new Type("NSEC3PARAM", Record.TYPE.NSEC3PARAM));
-            add(new Type("TLSA", Record.TYPE.TLSA));
-            add(new Type("OPENPGPKEY", Record.TYPE.OPENPGPKEY));
-            add(new Type("DLV", Record.TYPE.DLV));
-        }};
+        AutoCompleteTextView domain = view.findViewById(R.id.autoCompleteTextView_test_url);
+        domain.setAdapter(new ArrayAdapter<>(getActivity(), android.R.layout.simple_list_item_1,
+                Daedalus.DEFAULT_TEST_DOMAINS));
+        domain.setDropDownHeight(dp(192));
 
-        final Spinner spinnerType = view.findViewById(R.id.spinner_type);
-        ArrayAdapter<Type> typeAdapter = new ArrayAdapter<>(getActivity(), android.R.layout.simple_list_item_1, types);
-        spinnerType.setAdapter(typeAdapter);
+        Button start = view.findViewById(R.id.button_start_test);
+        start.setOnClickListener(v -> startTest(view, servers.get(serverIndex)));
 
-        final AutoCompleteTextView textViewTestDomain = view.findViewById(R.id.autoCompleteTextView_test_url);
-        ArrayAdapter autoCompleteArrayAdapter = new ArrayAdapter<>(Daedalus.getInstance(), android.R.layout.simple_list_item_1, Daedalus.DEFAULT_TEST_DOMAINS);
-        textViewTestDomain.setAdapter(autoCompleteArrayAdapter);
+        return view;
+    }
 
-        mRunnable = new Runnable() {
-            @Override
-            public void run() {
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private interface Choice {
+        void chosen(int index);
+    }
+
+    /** A field that opens a list at most five rows high, with the current row marked. */
+    private void dropDown(TextView field, int label, List<String> items, int selected, Choice choice) {
+        int[] current = {selected};
+        showSelected(field, label, items.get(selected));
+        field.setOnClickListener(v -> {
+            ListPopupWindow popup = new ListPopupWindow(getActivity());
+            popup.setAnchorView(field);
+            popup.setModal(true);
+            popup.setAdapter(new ArrayAdapter<>(getActivity(),
+                    android.R.layout.simple_list_item_single_choice, items));
+            popup.setHeight(items.size() > 5 ? dp(240) : ListPopupWindow.WRAP_CONTENT);
+            popup.setOnItemClickListener((parent, row, position, id) -> {
+                current[0] = position;
+                showSelected(field, label, items.get(position));
+                choice.chosen(position);
+                popup.dismiss();
+            });
+            popup.show();
+            ListView list = popup.getListView();
+            list.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
+            list.setItemChecked(current[0], true);
+            list.setSelection(current[0]);
+        });
+    }
+
+    private void showSelected(TextView field, int label, String value) {
+        field.setText(value + "  \u25BE");
+        field.setContentDescription(getString(label) + ": " + value);
+    }
+
+    private void startTest(View view, AbstractDnsServer chosen) {
+        AutoCompleteTextView input = view.findViewById(R.id.autoCompleteTextView_test_url);
+        String text = input.getText().toString().trim();
+        String domain = text.isEmpty() ? Daedalus.DEFAULT_TEST_DOMAINS[0] : text;
+        String ascii;
+        try {
+            ascii = IDN.toASCII(domain);
+        } catch (IllegalArgumentException e) {
+            ascii = "";
+        }
+        if (!ascii.matches(DOMAIN_PATTERN)) {
+            input.setError(getString(R.string.test_bad_domain));
+            return;
+        }
+        input.setError(null);
+        ((InputMethodManager) Daedalus.getInstance().getSystemService(Context.INPUT_METHOD_SERVICE))
+                .hideSoftInputFromWindow(view.getWindowToken(), 0);
+
+        Button start = view.findViewById(R.id.button_start_test);
+        View progress = view.findViewById(R.id.progress_test);
+        LinearLayout results = view.findViewById(R.id.test_results);
+        start.setEnabled(false);
+        start.setText(R.string.test_testing);
+        progress.setVisibility(View.VISIBLE);
+        results.removeAllViews();
+
+        Context context = getActivity();
+        List<AbstractDnsServer> servers = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        servers.add(chosen);
+        names.add(chosen.getName() + " (" + chosen.getRealName() + ")");
+        addExtraServers(servers, names, context);
+
+        Record.TYPE type = TYPES[typeIndex];
+        String query = ascii;
+        int current = ++run;
+        new Thread(() -> {
+            for (int i = 0; i < servers.size() && current == run; i++) {
+                Result result = test(context, servers.get(i), query, type);
+                result.server = names.get(i);
+                result.domain = domain + "  \u00B7  " + type.name();
+                view.post(() -> {
+                    if (current == run) {
+                        addCard(results, result);
+                    }
+                });
+            }
+            view.post(() -> {
+                if (current == run) {
+                    start.setEnabled(true);
+                    start.setText(R.string.action_start_test);
+                    progress.setVisibility(View.GONE);
+                }
+            });
+        }).start();
+    }
+
+    /** The comma separated servers from the settings. */
+    private void addExtraServers(List<AbstractDnsServer> servers, List<String> names, Context context) {
+        boolean vpn = DaedalusVpnService.isActivated()
+                && Daedalus.getPrefs().getBoolean("settings_advanced_switch", false);
+        for (String entry : Daedalus.getPrefs().getString("dns_test_servers", "").split(",")) {
+            String address = entry.trim();
+            if (address.isEmpty()) {
+                continue;
+            }
+            int port = AbstractDnsServer.DNS_SERVER_DEFAULT_PORT;
+            // IPv4 is written address:port, IPv6 address|port
+            String separator = address.contains(".") ? ":" : "\\|";
+            String[] pieces = address.split(separator);
+            if (pieces.length == 2) {
                 try {
-                    String testDomain = textViewTestDomain.getText().toString();
-                    if (testDomain.equals("")) {
-                        testDomain = Daedalus.DEFAULT_TEST_DOMAINS[0];
-                    }
-                    StringBuilder testText = new StringBuilder();
-                    ArrayList<AbstractDnsServer> dnsServers = new ArrayList<AbstractDnsServer>() {{
-                        add(((AbstractDnsServer) spinnerServerChoice.getSelectedItem()));
-                        String servers = Daedalus.getPrefs().getString("dns_test_servers", "");
-                        if (!servers.equals("")) {
-                            for (String server : servers.split(",")) {
-                                if (server.contains(".") && server.contains(":")) {//IPv4
-                                    String[] pieces = servers.split(":");
-                                    int port = AbstractDnsServer.DNS_SERVER_DEFAULT_PORT;
-                                    try {
-                                        port = Integer.parseInt(pieces[1]);
-                                    } catch (Exception e) {
-                                        Logger.logException(e);
-                                    }
-                                    add(new AbstractDnsServer(pieces[0], port));
-                                } else if (!server.contains(".") && server.contains("|")) {//IPv6
-                                    String[] pieces = servers.split("\\|");
-                                    int port = AbstractDnsServer.DNS_SERVER_DEFAULT_PORT;
-                                    try {
-                                        port = Integer.parseInt(pieces[1]);
-                                    } catch (Exception e) {
-                                        Logger.logException(e);
-                                    }
-                                    add(new AbstractDnsServer(pieces[0], port));
-                                } else {
-                                    add(new AbstractDnsServer(server, AbstractDnsServer.DNS_SERVER_DEFAULT_PORT));
-                                }
-                            }
-                        }
-                    }};
-                    DnsQuery dnsQuery = new DnsQuery();
-                    Record.TYPE type = ((Type) spinnerType.getSelectedItem()).getType();
-                    for (AbstractDnsServer dnsServer : dnsServers) {
-                        testText = testServer(dnsQuery, type, dnsServer, testDomain, testText);
-                    }
-                    mHandler.obtainMessage(DnsTestHandler.MSG_TEST_DONE).sendToTarget();
-                } catch (IllegalStateException ignored) {
-                } catch (Exception e) {
+                    port = Integer.parseInt(pieces[1]);
+                    address = pieces[0];
+                } catch (NumberFormatException e) {
                     Logger.logException(e);
                 }
             }
-
-            private StringBuilder testServer(DnsQuery dnsQuery, Record.TYPE type, AbstractDnsServer server, String domain, StringBuilder testText) {
-                Logger.debug("Testing DNS server " + server.getRealName());
-                testText.append(getString(R.string.test_domain)).append(" ").append(domain).append("\n")
-                        .append(getString(R.string.test_dns_server)).append(" ").append(server.getRealName());
-
-                mHandler.obtainMessage(DnsTestHandler.MSG_DISPLAY_STATUS, testText.toString()).sendToTarget();
-
-                boolean succ = false;
-                if (!server.isHttpsServer()) {//TODO: DoH Server Test
-                    try {
-                        DnsMessage.Builder message = DnsMessage.builder()
-                                .addQuestion(new Question(domain, type))
-                                .setId((new Random()).nextInt())
-                                .setRecursionDesired(true)
-                                .setOpcode(DnsMessage.OPCODE.QUERY)
-                                .setResponseCode(DnsMessage.RESPONSE_CODE.NO_ERROR)
-                                .setQrFlag(false);
-
-                        long startTime = System.currentTimeMillis();
-                        DnsMessage response = dnsQuery.queryDns(message.build(), InetAddress.getByName(server.getAddress()), server.getPort());
-                        long endTime = System.currentTimeMillis();
-
-                        if (response.answerSection.size() > 0) {
-                            for (Record record : response.answerSection) {
-                                if (record.getPayload().getType() == type) {
-                                    testText.append("\n").append(getString(R.string.test_result_resolved)).append(" ").append(record.getPayload().toString());
-                                }
-                            }
-                            testText.append("\n").append(getString(R.string.test_time_used)).append(" ").
-                                    append(endTime - startTime).append(" ms");
-                            succ = true;
-                        }
-                    } catch (SocketTimeoutException ignored) {
-                    } catch (Exception e) {
-                        Logger.logException(e);
+            String name = address;
+            if (address.equals("10.0.0.2") || address.equals("10.0.0.3")) {
+                // These only exist while the VPN is running
+                if (!vpn) {
+                    continue;
+                }
+                boolean primary = address.endsWith(".2");
+                name = context.getString(primary ? R.string.test_via_primary : R.string.test_via_secondary,
+                        DnsServerHelper.getDescription(primary ? DnsServerHelper.getPrimary()
+                                : DnsServerHelper.getSecondary(), context));
+            } else {
+                for (AbstractDnsServer known : DnsServerHelper.getAllServers()) {
+                    if (known.getAddress().equals(address)) {
+                        name = known.getName();
+                        break;
                     }
                 }
+            }
+            servers.add(new AbstractDnsServer(address, port));
+            names.add(name + " (" + address + ":" + port + ")");
+        }
+    }
 
-                if (!succ){
-                    testText.append("\n").append(getString(R.string.test_failed));
+    private Result test(Context context, AbstractDnsServer server, String domain, Record.TYPE type) {
+        Result result = new Result();
+        Logger.debug("Testing DNS server " + server.getRealName());
+        try {
+            DnsMessage message = DnsMessage.builder()
+                    .addQuestion(new Question(domain, type))
+                    .setId(new Random().nextInt(65536))
+                    .setRecursionDesired(true)
+                    .setOpcode(DnsMessage.OPCODE.QUERY)
+                    .setResponseCode(DnsMessage.RESPONSE_CODE.NO_ERROR)
+                    .setQrFlag(false)
+                    .build();
+            long start = System.currentTimeMillis();
+            DnsMessage response = server.isHttpsServer() ? queryHttps(message, server.getAddress())
+                    : new DnsQuery().queryDns(message, InetAddress.getByName(server.getAddress()), server.getPort());
+            result.millis = System.currentTimeMillis() - start;
+
+            StringBuilder answers = new StringBuilder();
+            for (Record record : response.answerSection) {
+                if (record.getPayload().getType() == type) {
+                    answers.append(answers.length() == 0 ? "" : ", ").append(record.getPayload().toString());
                 }
-                testText.append("\n\n");
-
-                mHandler.obtainMessage(DnsTestHandler.MSG_DISPLAY_STATUS, testText.toString()).sendToTarget();
-                return testText;
             }
-        };
+            result.text = answers.length() == 0
+                    ? context.getString(R.string.test_no_record, type.name()) : answers.toString();
+        } catch (Exception e) {
+            Logger.logException(e);
+            result.millis = -1;
+            result.text = context.getString(R.string.test_failed);
+        }
+        return result;
+    }
 
-        final Button startTestBut = view.findViewById(R.id.button_start_test);
-        startTestBut.setOnClickListener(v -> {
-            startTestBut.setEnabled(false);
-            InputMethodManager imm = (InputMethodManager) Daedalus.getInstance().getSystemService(Context.INPUT_METHOD_SERVICE);
-            imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
-            textViewTestInfo.setText("");
-
-            if (mThread == null) {
-                mThread = new Thread(mRunnable);
-                mThread.start();
+    private DnsMessage queryHttps(DnsMessage message, String address) throws IOException {
+        OkHttpClient client = new OkHttpClient.Builder().callTimeout(5, TimeUnit.SECONDS).build();
+        Request request = new Request.Builder()
+                .url("https://" + address)
+                .header("Accept", "application/dns-message")
+                .post(RequestBody.create(MediaType.parse("application/dns-message"), message.toArray()))
+                .build();
+        try (Response response = client.newCall(request).execute()) {
+            if (!response.isSuccessful()) {
+                throw new IOException("HTTP " + response.code());
             }
-        });
+            return new DnsMessage(response.body().bytes());
+        }
+    }
 
-
-        mHandler = new DnsTestHandler();
-        mHandler.setViews(startTestBut, textViewTestInfo);
-
-        return view;
+    private void addCard(LinearLayout results, Result result) {
+        if (getActivity() == null) {
+            return;
+        }
+        boolean dark = Daedalus.isDarkTheme();
+        View card = getActivity().getLayoutInflater().inflate(R.layout.card_test_result, results, false);
+        card.setBackgroundResource(dark ? R.drawable.bg_card_dark : R.drawable.bg_card);
+        card.setPadding(dp(16), dp(16), dp(16), dp(16));
+        ((TextView) card.findViewById(R.id.result_server)).setText(result.server);
+        ((TextView) card.findViewById(R.id.result_domain)).setText(result.domain);
+        ((TextView) card.findViewById(R.id.result_addresses)).setText(result.text);
+        TextView latency = card.findViewById(R.id.result_latency);
+        if (result.millis < 0) {
+            latency.setVisibility(View.GONE);
+            ((TextView) card.findViewById(R.id.result_addresses)).setTextColor(dark ? 0xFFF87171 : 0xFFDC2626);
+        } else {
+            latency.setText(getString(R.string.test_latency, result.millis));
+            if (result.millis < 100) {
+                latency.setTextColor(dark ? 0xFF4ADE80 : 0xFF15803D);
+            } else if (result.millis <= 300) {
+                latency.setTextColor(dark ? 0xFFFACC15 : 0xFFA16207);
+            } else {
+                latency.setTextColor(dark ? 0xFFF87171 : 0xFFDC2626);
+            }
+        }
+        results.addView(card);
     }
 
     @Override
@@ -226,64 +314,13 @@ public class DnsTestFragment extends ToolbarFragment {
     }
 
     @Override
-    public void onDestroy() {
-        super.onDestroy();
-
-        stopThread();
-        mHandler.removeCallbacks(mRunnable);
-        mRunnable = null;
-        mHandler.shutdown();
-        mHandler = null;
+    public void onDestroyView() {
+        super.onDestroyView();
+        run++;
     }
 
-    private static void stopThread() {
-        try {
-            if (mThread != null) {
-                mThread.interrupt();
-                mThread = null;
-            }
-        } catch (Exception ignored) {
-        }
-    }
-
-    private static class DnsTestHandler extends Handler {
-        static final int MSG_DISPLAY_STATUS = 0;
-        static final int MSG_TEST_DONE = 1;
-
-        private Button startTestBtn = null;
-        private TextView textViewTestInfo = null;
-
-        void setViews(Button startTestButton, TextView textViewTestInfo) {
-            this.startTestBtn = startTestButton;
-            this.textViewTestInfo = textViewTestInfo;
-        }
-
-        void shutdown() {
-            startTestBtn = null;
-            textViewTestInfo = null;
-        }
-
-        public void handleMessage(Message msg) {
-            super.handleMessage(msg);
-
-            if (startTestBtn == null) {
-                return;
-            }
-
-            switch (msg.what) {
-                case MSG_DISPLAY_STATUS:
-                    textViewTestInfo.setText((String) msg.obj);
-                    break;
-                case MSG_TEST_DONE:
-                    startTestBtn.setEnabled(true);
-                    stopThread();
-                    break;
-            }
-        }
-    }
-
-    private class DnsQuery extends NetworkDataSource {
-        public DnsMessage queryDns(DnsMessage message, InetAddress address, int port) throws IOException {
+    private static class DnsQuery extends NetworkDataSource {
+        DnsMessage queryDns(DnsMessage message, InetAddress address, int port) throws IOException {
             return queryUdp(message, address, port);
         }
     }

@@ -1,5 +1,9 @@
 package com.exory550.dns.fragment;
 
+import android.graphics.Color;
+import androidx.appcompat.graphics.drawable.DrawerArrowDrawable;
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.View;
@@ -30,6 +34,7 @@ abstract public class ToolbarFragment extends Fragment {
         toolbar = getActivity().findViewById(R.id.toolbar);
         toolbar.getMenu().clear();
         checkStatus();
+        setUpNavigation();
     }
 
     @Override
@@ -38,6 +43,23 @@ abstract public class ToolbarFragment extends Fragment {
 
         toolbar = null;
         menu = null;
+    }
+
+    /** A menu button on the home page, a back arrow everywhere else. */
+    private void setUpNavigation() {
+        boolean home = this instanceof HomeFragment;
+        DrawerArrowDrawable icon = new DrawerArrowDrawable(toolbar.getContext());
+        icon.setColor(Color.WHITE);
+        icon.setProgress(home ? 0f : 1f);
+        toolbar.setNavigationIcon(icon);
+        toolbar.setNavigationContentDescription(home ? R.string.navigation_drawer_open : R.string.action_back);
+        toolbar.setNavigationOnClickListener(v -> {
+            if (home) {
+                ((DrawerLayout) getActivity().findViewById(R.id.main_drawer_layout)).openDrawer(GravityCompat.START);
+            } else {
+                getActivity().onBackPressed();
+            }
+        });
     }
 
     public abstract void checkStatus();

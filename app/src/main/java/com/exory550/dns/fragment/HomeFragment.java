@@ -7,6 +7,7 @@ import androidx.appcompat.widget.SwitchCompat;
 import android.widget.Toast;
 import com.exory550.dns.util.HomeSettings;
 import com.exory550.dns.util.ServerChoice;
+import com.exory550.dns.util.ServerDialog;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -58,10 +59,14 @@ public class HomeFragment extends ToolbarFragment {
             }
         });
 
-        view.findViewById(R.id.card_dns).setOnClickListener(v ->
+        view.findViewById(R.id.card_dns).setOnClickListener(v -> {
+            if (Daedalus.getPrefs().getBoolean("settings_use_system_dns", false)) {
                 startActivity(new Intent(getActivity(), MainActivity.class)
-                        .putExtra(MainActivity.LAUNCH_FRAGMENT, MainActivity.FRAGMENT_SETTINGS)));
-
+                        .putExtra(MainActivity.LAUNCH_FRAGMENT, MainActivity.FRAGMENT_SETTINGS));
+            } else {
+                ServerDialog.show(getActivity(), this::applyChange);
+            }
+        });
         view.findViewById(R.id.cell_protocol).setOnClickListener(v -> chooseProtocol());
         view.findViewById(R.id.button_fastest).setOnClickListener(v -> findFastest());
         view.findViewById(R.id.switch_adblock).setOnClickListener(v -> {
@@ -164,7 +169,8 @@ public class HomeFragment extends ToolbarFragment {
                 getString(R.string.protocol_dot), getString(R.string.protocol_doh)};
         new AlertDialog.Builder(getActivity())
                 .setTitle(R.string.home_protocol)
-                .setItems(labels, (dialog, which) -> {
+                .setSingleChoiceItems(labels, Math.min(HomeSettings.method(), 3), (dialog, which) -> {
+                    dialog.dismiss();
                     if (HomeSettings.setMethod(methods[which])) {
                         applyChange();
                     } else {

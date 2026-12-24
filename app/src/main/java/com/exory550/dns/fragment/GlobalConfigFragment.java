@@ -1,6 +1,9 @@
 package com.exory550.dns.fragment;
 
 import android.content.Intent;
+import android.text.InputType;
+import android.widget.Toast;
+import java.text.NumberFormat;
 import android.os.Bundle;
 import androidx.preference.*;
 import com.exory550.dns.Daedalus;
@@ -33,32 +36,31 @@ public class GlobalConfigFragment extends PreferenceFragmentCompat {
 
         addPreferencesFromResource(R.xml.perf_settings);
 
-        boolean visible = !Daedalus.getPrefs().getBoolean("settings_use_system_dns", false);
-        for (String k : new ArrayList<String>() {{
-            add("primary_server");
-            add("secondary_server");
-        }}) {
-            ListPreference listPref = findPreference(k);
-            listPref.setEntries(DnsServerHelper.getNames(Daedalus.getInstance()));
-            listPref.setEntryValues(DnsServerHelper.getIds());
-            listPref.setSummary(DnsServerHelper.getDescription(listPref.getValue(), Daedalus.getInstance()));
-            listPref.setOnPreferenceChangeListener((preference, newValue) -> {
-                preference.setSummary(DnsServerHelper.getDescription((String) newValue, Daedalus.getInstance()));
-                return true;
-            });
-        }
-
-        EditTextPreference testDNSServers = findPreference("dns_test_servers");
-        testDNSServers.setSummary(testDNSServers.getText());
-        testDNSServers.setOnPreferenceChangeListener((preference, newValue) -> {
-            preference.setSummary((String) newValue);
+        Preference server = findPreference("settings_server_choice");
+        server.setSummary(DnsServerHelper.getDescription(DnsServerHelper.getPrimary(), getActivity()));
+        server.setOnPreferenceClickListener(preference -> {
+            com.exory550.dns.util.ServerDialog.show(getActivity(), () -> preference.setSummary(
+                    DnsServerHelper.getDescription(DnsServerHelper.getPrimary(), getActivity())));
             return true;
         });
 
+        findPreference("dns_test_servers").setSummary(R.string.settings_dns_test_servers_summary);
+
         EditTextPreference logSize = findPreference("settings_log_size");
-        logSize.setSummary(logSize.getText());
+        logSize.setSummary(lines(logSize.getText()));
+        logSize.setOnBindEditTextListener(input -> input.setInputType(InputType.TYPE_CLASS_NUMBER));
         logSize.setOnPreferenceChangeListener((preference, newValue) -> {
-            preference.setSummary((String) newValue);
+            preference.setSummary(lines((String) newValue));
+            return true;
+        });
+
+        ListPreference queryMethod = findPreference("settings_dns_query_method");
+        queryMethod.setOnPreferenceChangeListener((preference, value) -> {
+            if (!com.exory550.dns.util.HomeSettings.setMethod(Integer.parseInt((String) value))) {
+                Toast.makeText(getActivity(), R.string.protocol_custom_server, Toast.LENGTH_LONG).show();
+                return false;
+            }
+            preference.setSummary(queryMethod.getEntries()[Integer.parseInt((String) value)]);
             return true;
         });
 
@@ -87,6 +89,7 @@ public class GlobalConfigFragment extends PreferenceFragmentCompat {
             if (!(boolean) newValue && com.exory550.dns.util.HomeSettings.setMethod(0)) {
                 ((ListPreference) findPreference("settings_dns_query_method")).setValue("0");
             }
+            showQueryMethod((boolean) newValue);
             return true;
         });
 
@@ -123,6 +126,25 @@ public class GlobalConfigFragment extends PreferenceFragmentCompat {
 
         updateOptions(advanced.isChecked(), "settings_advanced");
         updateOptions(appFilter.isChecked(), "settings_app_filter");
+        showQueryMethod(advanced.isChecked());
+    }
+
+    private String lines(String value) {
+        try {
+            value = NumberFormat.getIntegerInstance(getResources().getConfiguration().locale)
+                    .format(Long.parseLong(value));
+        } catch (Exception ignored) {
+        }
+        return getString(R.string.log_size_lines, value);
+    }
+
+    private void showQueryMethod(boolean advanced) {
+        ListPreference method = findPreference("settings_dns_query_method");
+        if (advanced && method.getEntry() != null) {
+            method.setSummary(method.getEntry());
+        } else {
+            method.setSummary(R.string.query_method_auto);
+        }
     }
 
     private void updateOptions(boolean checked, String pref) {

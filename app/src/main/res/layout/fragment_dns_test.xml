@@ -1,55 +1,103 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView
-        xmlns:android="http://schemas.android.com/apk/res/android"
-        android:id="@+id/scrollView_server_test"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/scrollView_server_test"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false">
+
+    <LinearLayout
+        android:id="@+id/fragment_dns_test"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
-    <RelativeLayout
-            android:id="@+id/fragment_dns_test"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:labelFor="@+id/spinner_server_choice"
+            android:text="@string/test_label_server"
+            android:textSize="13sp"/>
+
+        <TextView
+            android:id="@+id/spinner_server_choice"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp"/>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#66808080"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:labelFor="@+id/spinner_type"
+            android:text="@string/test_label_type"
+            android:textSize="13sp"/>
+
+        <TextView
+            android:id="@+id/spinner_type"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp"/>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#66808080"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:labelFor="@+id/autoCompleteTextView_test_url"
+            android:text="@string/test_label_domain"
+            android:textSize="13sp"/>
+
+        <com.exory550.dns.widget.ClearAutoCompleteTextView
+            android:id="@+id/autoCompleteTextView_test_url"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="@dimen/activity_vertical_margin"
-            android:paddingLeft="@dimen/activity_horizontal_margin"
-            android:paddingRight="@dimen/activity_horizontal_margin">
+            android:completionThreshold="1"
+            android:hint="@string/test_hint_domain"
+            android:inputType="textUri"/>
 
-        <Spinner
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:id="@+id/spinner_server_choice"
-                android:layout_alignParentTop="true"/>
-        <Spinner
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="40dp"
-                android:id="@+id/spinner_type"
-                android:verticalScrollbarPosition="defaultPosition"
-                android:layout_alignParentTop="true"/>
-        <com.exory550.dns.widget.ClearAutoCompleteTextView
-                android:completionThreshold="1"
-                android:singleLine="true"
-                android:hint="@string/test_test_domain"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:id="@+id/autoCompleteTextView_test_url"
-                android:layout_below="@+id/spinner_type"
-                android:layout_marginTop="10dp"/>
         <Button
-                android:text="@string/action_start_test"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/autoCompleteTextView_test_url"
-                android:layout_alignParentStart="true"
-                android:layout_marginTop="10dp"
-                android:id="@+id/button_start_test"
-                android:layout_alignParentEnd="true"/>
-        <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/button_start_test"
-                android:layout_alignParentStart="true"
-                android:layout_marginTop="10dp"
-                android:id="@+id/textView_test_info"
-                android:textIsSelectable="true"
-                android:textSize="18sp"/>
-    </RelativeLayout>
+            android:id="@+id/button_start_test"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/action_start_test"
+            android:textColor="#FFFFFF"
+            app:backgroundTint="@color/button_accent"/>
+
+        <ProgressBar
+            android:id="@+id/progress_test"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="12dp"
+            android:visibility="gone"/>
+
+        <LinearLayout
+            android:id="@+id/test_results"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"/>
+    </LinearLayout>
 </ScrollView>

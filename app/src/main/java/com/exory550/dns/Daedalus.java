@@ -63,7 +63,6 @@ public class Daedalus extends Application {
         add(new DnsServer("dns.google/dns-query", R.string.server_google_ietf));
         add(new DnsServer("dns.quad9.net/dns-query", R.string.server_quad9));
         add(new DnsServer("dns.adguard-dns.com/dns-query", R.string.server_adguard));
-        add(new DnsServer("dns.google/resolve", R.string.server_google_json));
     }};
 
     public static final ArrayList<Rule> RULES = new ArrayList<Rule>() {{
@@ -106,6 +105,21 @@ public class Daedalus extends Application {
         mResolver = new Thread(new RuleResolver());
         mResolver.start();
         initData();
+        removeGoogleJson();
+    }
+
+    /** Google DoH JSON (server 12, method 4) was merged into the RFC8484 entry. */
+    private void removeGoogleJson() {
+        SharedPreferences.Editor editor = prefs.edit();
+        if ("4".equals(prefs.getString("settings_dns_query_method", "0"))) {
+            editor.putString("settings_dns_query_method", "3");
+        }
+        for (String key : new String[]{"primary_server", "secondary_server"}) {
+            if ("12".equals(prefs.getString(key, ""))) {
+                editor.putString(key, "9");
+            }
+        }
+        editor.apply();
     }
 
     private void initDirectory(String dir) {
