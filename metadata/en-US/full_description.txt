@@ -19,4 +19,4 @@ Supported DNS Query Methods:
 
 Users must comply with local laws and regulations.
 
-Read more: <a href="https://github.com/iTXTech/Daedalus/wiki">Wiki</a>
+Read more: <a href="https://github.com/iTXTech/Exory-Dns/wiki">Wiki</a>
