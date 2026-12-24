@@ -33,7 +33,8 @@ public class TlsProvider extends TcpProvider{
         try {
             SSLContext context = SSLContext.getInstance("TLSv1.2");
             context.init(null, null, null);
-            dnsSocket = context.getSocketFactory().createSocket(outPacket.getAddress(), dnsServer.getPort());
+            dnsSocket = context.getSocketFactory().createSocket(outPacket.getAddress(),
+                    dnsServer.getPort() == 53 ? 853 : dnsServer.getPort());
             //Create TLS v1.2 socket
             //TODO: SNI
 

@@ -5,6 +5,10 @@
         <item name="colorAccent">@color/colorAccent</item>
     </style>
     <style name="AppTheme.Dark" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/backgroundDark</item>
+        <item name="android:colorBackground">@color/backgroundDark</item>
+        <item name="android:colorBackgroundFloating">@color/surfaceDark</item>
+        <item name="colorBackgroundFloating">@color/surfaceDark</item>
         <item name="colorPrimary">@color/colorPrimaryLight</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorPrimaryLight</item>

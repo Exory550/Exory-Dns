@@ -22,6 +22,11 @@ import com.exory550.dns.R;
 public class DaedalusTileService extends TileService {
 
     @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(com.exory550.dns.util.Locales.wrap(base));
+    }
+
+    @Override
     public void onClick() {
         Tile tile = getQsTile();
         tile.setLabel(getString(R.string.quick_toggle));

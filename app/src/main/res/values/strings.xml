@@ -1,15 +1,15 @@
 <resources>
-    <string name="app_name">Exory-Dns</string>
+    <string name="app_name">Exory DNS</string>
     <string name="quick_toggle">Toggle</string>
 
-    <string name="notice_activated">Exory-Dns is activated.</string>
+    <string name="notice_activated">Exory DNS is activated.</string>
     <string name="notice_start_test">Testing specified DNS server…</string>
     <string name="notice_queries">DNS query times:</string>
-    <string name="notice_need_restart">Re-activate Exory-Dns to make the settings take effect.</string>
+    <string name="notice_need_restart">Re-activate Exory DNS to make the settings take effect.</string>
     <string name="notice_start_download">Downloading rule, please wait …</string>
     <string name="notice_downloaded">Rule has been downloaded.</string>
     <string name="notice_download_failed">Download failed.</string>
-    <string name="notice_now_downloading">Exory-Dns is currently downloading rule, please wait.</string>
+    <string name="notice_now_downloading">Exory DNS is currently downloading rule, please wait.</string>
     <string name="notice_fill_in_all">Please fill in all configuration items.</string>
     <string name="notice_delete_confirm_prompt">Are you sure you want to remove this configuration?</string>
     <string name="notice_after_stop">Please modify activated rules after stopping service.</string>
@@ -117,12 +117,18 @@
     <string name="server_google_secondary">Google Secondary</string>
     <string name="server_quad9_primary">Quad9 Primary</string>
     <string name="server_quad9_secondary">Quad9 Secondary</string>
-    <string name="server_adguard_primary">AdGuard Primary (blokir iklan)</string>
-    <string name="server_adguard_secondary">AdGuard Secondary (blokir iklan)</string>
+    <string name="server_adguard_primary">AdGuard Primary (ad blocking)</string>
+    <string name="server_adguard_secondary">AdGuard Secondary (ad blocking)</string>
     <string name="server_quad9">Quad9 (DoH)</string>
-    <string name="server_adguard">AdGuard (DoH, blokir iklan)</string>
+    <string name="server_adguard">AdGuard (DoH, ad blocking)</string>
     <string name="home_status_on">DNS active</string>
     <string name="home_status_off">Inactive</string>
-    <string name="home_hint_on">Tap the button to turn it off</string>
-    <string name="home_hint_off">Tap the button to turn it on</string>
+    <string name="home_hint_on">Tap to turn off</string>
+    <string name="home_hint_off">Tap to turn on</string>
+    <string name="cd_power_on">Turn on DNS</string>
+    <string name="cd_power_off">Turn off DNS</string>
+    <string name="home_latency">Latency</string>
+    <string name="home_protocol">Protocol</string>
+    <string name="settings_language">Language</string>
+    <string name="language_system">Follow system</string>
 </resources>

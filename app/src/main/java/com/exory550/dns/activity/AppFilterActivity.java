@@ -40,6 +40,11 @@ import java.util.Objects;
  * (at your option) any later version.
  */
 public class AppFilterActivity extends AppCompatActivity {
+
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(com.exory550.dns.util.Locales.wrap(base));
+    }
     private RecyclerViewAdapter adapter;
 
     @Override

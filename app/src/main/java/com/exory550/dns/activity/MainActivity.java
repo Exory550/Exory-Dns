@@ -35,6 +35,11 @@ import com.exory550.dns.util.Logger;
  * (at your option) any later version.
  */
 public class MainActivity extends AppCompatActivity implements NavigationView.OnNavigationItemSelectedListener {
+
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(com.exory550.dns.util.Locales.wrap(base));
+    }
     private static final String TAG = "DMainActivity";
 
     public static final String LAUNCH_ACTION = "com.exory550.dns.activity.MainActivity.LAUNCH_ACTION";

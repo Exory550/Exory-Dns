@@ -49,6 +49,11 @@ import java.util.HashMap;
  * (at your option) any later version.
  */
 public class DaedalusVpnService extends VpnService implements Runnable {
+
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(com.exory550.dns.util.Locales.wrap(base));
+    }
     public static final String ACTION_ACTIVATE = "com.exory550.dns.service.DaedalusVpnService.ACTION_ACTIVATE";
     public static final String ACTION_DEACTIVATE = "com.exory550.dns.service.DaedalusVpnService.ACTION_DEACTIVATE";
 

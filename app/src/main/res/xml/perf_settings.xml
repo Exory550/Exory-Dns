@@ -41,6 +41,13 @@
                 android:key="settings_dark_theme"
                 android:title="@string/settings_dark_theme"
                 android:defaultValue="false"/>
+        <ListPreference
+                android:key="settings_language"
+                android:title="@string/settings_language"
+                android:dialogTitle="@string/settings_language"
+                android:entries="@array/language_entries"
+                android:entryValues="@array/language_values"
+                android:defaultValue=""/>
         <SwitchPreference
                 android:key="settings_foreground"
                 android:title="@string/settings_foreground"

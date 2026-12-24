@@ -27,6 +27,11 @@ import com.exory550.dns.fragment.RuleConfigFragment;
  * (at your option) any later version.
  */
 public class ConfigActivity extends AppCompatActivity {
+
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(com.exory550.dns.util.Locales.wrap(base));
+    }
     public static final String LAUNCH_ACTION_FRAGMENT = "com.exory550.dns.activity.ConfigActivity.LAUNCH_ACTION_FRAGMENT";
     public static final int LAUNCH_FRAGMENT_DNS_SERVER = 0;
     public static final int LAUNCH_FRAGMENT_RULE = 1;

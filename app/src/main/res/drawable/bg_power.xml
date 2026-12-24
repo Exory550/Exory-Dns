@@ -1,15 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_selected="true">
-        <shape android:shape="oval">
-            <gradient android:angle="315" android:startColor="#22D3EE" android:endColor="#7C3AED"/>
-            <stroke android:width="8dp" android:color="#5522D3EE"/>
-        </shape>
+<item android:state_selected="true"><layer-list>
+    <item android:left="0dp" android:right="0dp" android:top="0dp" android:bottom="0dp">
+        <shape android:shape="oval"><gradient android:type="radial" android:gradientRadius="100dp" android:startColor="#22D3EE" android:centerColor="#CC22D3EE" android:endColor="#0022D3EE"/></shape>
     </item>
-    <item>
-        <shape android:shape="oval">
-            <solid android:color="#8A90A6"/>
-            <stroke android:width="8dp" android:color="#338A90A6"/>
-        </shape>
+    <item android:left="30dp" android:right="30dp" android:top="30dp" android:bottom="30dp">
+        <shape android:shape="oval"><gradient android:angle="315" android:startColor="#22D3EE" android:endColor="#2563EB"/></shape>
     </item>
+</layer-list></item>
+<item><layer-list>
+    <item android:left="16dp" android:right="16dp" android:top="22dp" android:bottom="10dp">
+        <shape android:shape="oval"><gradient android:type="radial" android:gradientRadius="84dp" android:startColor="#80000000" android:centerColor="#60000000" android:endColor="#00000000"/></shape>
+    </item>
+    <item android:left="30dp" android:right="30dp" android:top="30dp" android:bottom="30dp">
+        <shape android:shape="oval"><gradient android:angle="270" android:startColor="#A8B1C6" android:endColor="#5B6785"/></shape>
+    </item>
+</layer-list></item>
 </selector>

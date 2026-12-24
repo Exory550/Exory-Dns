@@ -62,6 +62,17 @@ public class GlobalConfigFragment extends PreferenceFragmentCompat {
             return true;
         });
 
+        ListPreference language = findPreference("settings_language");
+        language.setSummary(language.getEntry() != null ? language.getEntry() : getString(R.string.language_system));
+        language.setOnPreferenceChangeListener((preference, value) -> {
+            Daedalus.getPrefs().edit().putString("settings_language", (String) value).commit();
+            com.exory550.dns.util.Locales.update(Daedalus.getInstance());
+            getActivity().startActivity(new Intent(Daedalus.getInstance(), MainActivity.class)
+                    .putExtra(MainActivity.LAUNCH_FRAGMENT, MainActivity.FRAGMENT_SETTINGS)
+                    .putExtra(MainActivity.LAUNCH_NEED_RECREATE, true));
+            return true;
+        });
+
         SwitchPreference darkTheme = findPreference("settings_dark_theme");
         darkTheme.setOnPreferenceChangeListener((preference, o) -> {
             getActivity().startActivity(new Intent(Daedalus.getInstance(), MainActivity.class)
