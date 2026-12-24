@@ -123,7 +123,10 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        instance = null;
+        // After a recreate the new activity already exists when the old one is destroyed
+        if (instance == this) {
+            instance = null;
+        }
         currentFragment = null;
     }
 

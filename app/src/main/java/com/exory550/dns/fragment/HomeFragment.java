@@ -51,6 +51,7 @@ public class HomeFragment extends ToolbarFragment {
         view.findViewById(R.id.button_activate).setOnClickListener(v -> {
             if (DaedalusVpnService.isActivated()) {
                 Daedalus.deactivateService(getActivity().getApplicationContext());
+                showState(false);
             } else {
                 startActivity(new Intent(getActivity(), MainActivity.class)
                         .putExtra(MainActivity.LAUNCH_ACTION, MainActivity.LAUNCH_ACTION_ACTIVATE));
