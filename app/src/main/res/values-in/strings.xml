@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_status_on">DNS aktif</string>
+    <string name="home_status_off">Tidak aktif</string>
+    <string name="home_hint_on">Ketuk tombol untuk mematikan</string>
+    <string name="home_hint_off">Ketuk tombol untuk menyalakan</string>
+</resources>

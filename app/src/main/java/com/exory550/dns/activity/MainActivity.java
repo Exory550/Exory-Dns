@@ -8,7 +8,6 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.MenuItem;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.Button;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBarDrawerToggle;
@@ -173,8 +172,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
     private void updateMainButton(int id) {
         if (currentFragment instanceof HomeFragment) {
-            Button button = currentFragment.getView().findViewById(R.id.button_activate);
-            button.setText(id);
+            ((HomeFragment) currentFragment).showState(id == R.string.button_text_deactivate);
         }
     }
 

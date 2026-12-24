@@ -121,4 +121,8 @@
     <string name="server_adguard_secondary">AdGuard Secondary (blokir iklan)</string>
     <string name="server_quad9">Quad9 (DoH)</string>
     <string name="server_adguard">AdGuard (DoH, blokir iklan)</string>
+    <string name="home_status_on">DNS active</string>
+    <string name="home_status_off">Inactive</string>
+    <string name="home_hint_on">Tap the button to turn it off</string>
+    <string name="home_hint_off">Tap the button to turn it on</string>
 </resources>
