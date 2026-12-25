@@ -1,25 +1,25 @@
-# Catatan perubahan
+# Changelog
 
 ## 1.0.0-beta.1
 
-Rilis percobaan pertama, fork dari Daedalus.
+First test release, forked from Daedalus.
 
-### Ditambahkan
-- Beranda baru dengan tombol power, latensi, dan pilihan protokol
-- Blokir iklan satu ketuk dan cari server tercepat
-- Log dengan pencarian dan filter
-- Pilihan bahasa Indonesia atau Inggris
-- Uji DNS untuk server DoH
+### Added
+- New home screen with power button, latency and protocol picker
+- One-tap ad blocking and fastest server search
+- Log search and filters
+- English or Indonesian language setting
+- DNS test for DoH servers
 
-### Diubah
-- Nama, ikon, dan tema Exory DNS
-- Satu pilihan per penyedia; server cadangan terisi otomatis
-- Navigasi dengan tombol kembali di halaman selain Beranda
+### Changed
+- Exory DNS name, icon and theme
+- One choice per provider; the backup server is filled in automatically
+- Back arrow navigation on every page except home
 
-### Diperbaiki
-- DoT memakai port 853 dan memeriksa sertifikat server
-- Tombol power tidak diperbarui setelah ganti tema atau bahasa
+### Fixed
+- DoT uses port 853 and verifies the server certificate
+- Power button not updating after a theme or language change
 
-### Dihapus
-- Google DoH JSON (diganti DoH RFC8484)
-- Terjemahan Mandarin yang tidak lengkap
+### Removed
+- Google DoH JSON (replaced by DoH RFC8484)
+- Incomplete Chinese translations

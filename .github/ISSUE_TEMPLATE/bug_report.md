@@ -1,20 +1,20 @@
 ---
-name: Laporan bug
-about: Laporkan masalah pada Exory DNS
+name: Bug report
+about: Report a problem with Exory DNS
 labels: "bug"
 ---
 
-## Perangkat
-- HP:
-- Versi Android:
-- Versi Exory DNS dan commit (lihat menu samping):
-- Server dan protokol:
+## Device
+- Phone:
+- Android version:
+- Exory DNS version and commit (see the side menu):
+- Server and protocol:
 
-## Masalah
-Apa yang terjadi, dan apa yang seharusnya terjadi?
+## Problem
+What happened, and what did you expect?
 
-## Langkah mengulangi
+## Steps to reproduce
 1.
 
-## Log atau screenshot
-Hapus domain pribadi dari log sebelum menempelkannya.
+## Log or screenshots
+Remove private domains from the log before pasting it.

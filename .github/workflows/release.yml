@@ -50,4 +50,4 @@ jobs:
           pre=""
           case "$GITHUB_REF_NAME" in *-*) pre="--prerelease";; esac
           gh release create "$GITHUB_REF_NAME" $pre --title "Exory DNS $GITHUB_REF_NAME" \
-            --notes "Lihat CHANGELOG.md." "Exory-DNS-$GITHUB_REF_NAME.apk" SHA256SUMS.txt
+            --notes "See CHANGELOG.md." "Exory-DNS-$GITHUB_REF_NAME.apk" SHA256SUMS.txt

@@ -1,9 +1,9 @@
 ---
-name: Usul fitur
-about: Ajukan ide untuk Exory DNS
+name: Feature request
+about: Suggest an idea for Exory DNS
 labels: "enhancement"
 ---
 
-## Masalah yang ingin diselesaikan
+## Problem to solve
 
-## Usulan
+## Proposal

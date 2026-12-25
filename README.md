@@ -1,63 +1,62 @@
 <p align="center">
-  <img src="docs/icon.png" width="96" alt="Ikon Exory DNS">
+  <img src="docs/icon.png" width="96" alt="Exory DNS icon">
 </p>
 
 <h1 align="center">Exory DNS</h1>
 
 <p align="center">
-  Pengubah DNS untuk Android tanpa root, dengan DoH, DoT, dan blokir iklan satu ketuk.<br>
-  <i>No-root DNS changer for Android with DoH, DoT and one-tap ad blocking.</i>
+  No-root DNS changer for Android with DoH, DoT and one-tap ad blocking.
 </p>
 
 <p align="center">
-  <a href="https://github.com/Exory550/Exory-Dns/actions/workflows/build.yml"><img src="https://github.com/Exory550/Exory-Dns/actions/workflows/build.yml/badge.svg" alt="Status build"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/lisensi-GPLv3-blue" alt="GPLv3"></a>
+  <a href="https://github.com/Exory550/Exory-Dns/actions/workflows/build.yml"><img src="https://github.com/Exory550/Exory-Dns/actions/workflows/build.yml/badge.svg" alt="Build status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-blue" alt="GPLv3"></a>
 </p>
 
-## Tampilan
+## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/beranda-terang.png" width="240" alt="Beranda mode terang">
-  <img src="docs/screenshots/beranda-gelap.png" width="240" alt="Beranda mode gelap">
-  <img src="docs/screenshots/pilih-server.png" width="240" alt="Pilihan server DNS">
-  <img src="docs/screenshots/uji-dns.png" width="240" alt="Uji DNS">
-  <img src="docs/screenshots/pengaturan.png" width="240" alt="Pengaturan">
+  <img src="docs/screenshots/beranda-terang.png" width="240" alt="Home screen, light theme">
+  <img src="docs/screenshots/beranda-gelap.png" width="240" alt="Home screen, dark theme">
+  <img src="docs/screenshots/pilih-server.png" width="240" alt="DNS server picker">
+  <img src="docs/screenshots/uji-dns.png" width="240" alt="DNS test">
+  <img src="docs/screenshots/pengaturan.png" width="240" alt="Settings">
 </p>
 
-## Fitur
+## Features
 
-- Protokol UDP, TCP, DNS over TLS (DoT), dan DNS over HTTPS (DoH)
-- Server Cloudflare, Google, Quad9, AdGuard, atau server buatan sendiri
-- Blokir iklan satu ketuk lewat AdGuard DNS
-- Cari server tercepat dan tampilkan latensi
-- Uji DNS per jenis record
-- Log dengan pencarian serta filter domain diblokir dan error
-- Aturan lokal (hosts dan DNSMasq) dan filter per aplikasi
-- Tile Quick Settings dan aktif otomatis saat HP menyala
-- Tema terang dan gelap, bahasa Indonesia dan Inggris
+- UDP, TCP, DNS over TLS (DoT) and DNS over HTTPS (DoH)
+- Cloudflare, Google, Quad9, AdGuard or your own server
+- One-tap ad blocking through AdGuard DNS
+- Fastest server search and latency display
+- DNS test by record type
+- Log with search and filters for blocked domains and errors
+- Local rules (hosts and DNSMasq) and per-app filter
+- Quick Settings tile and activation on boot
+- Light and dark themes, English and Indonesian
 
-## Pemasangan
+## Installation
 
-Butuh Android 5.0 atau lebih baru. Unduh APK dari [Releases](https://github.com/Exory550/Exory-Dns/releases), lalu izinkan permintaan VPN saat pertama kali diaktifkan.
+Requires Android 5.0 or newer. Download the APK from [Releases](https://github.com/Exory550/Exory-Dns/releases) and accept the VPN request on first activation.
 
-VPN ini bersifat lokal di HP dan dipakai untuk mengarahkan DNS. Alamat IP kamu tidak disembunyikan.
+The VPN runs locally on your device and is only used to direct DNS. It does not hide your IP address.
 
-## Catatan
+## Good to know
 
-- UDP dan TCP **tidak terenkripsi**. Pilih DoT atau DoH untuk privasi.
-- DoT, DoH, aturan lokal, dan catatan domain diblokir memerlukan Mode Lanjutan (otomatis aktif saat memilih DoT atau DoH dari Beranda).
-- Blokir iklan berbasis DNS tidak dapat menghapus semua iklan, misalnya iklan di dalam YouTube.
+- UDP and TCP are **not encrypted**. Choose DoT or DoH for privacy.
+- DoT, DoH, local rules and the blocked domain log need Advanced Mode (turned on automatically when you pick DoT or DoH on the home screen).
+- DNS based blocking cannot remove every ad, for example ads inside YouTube.
 
-## Privasi
+## Privacy
 
-- Aplikasi ini tidak menyertakan pustaka iklan atau analitik.
-- Kueri DNS kamu dikirim ke penyedia yang kamu pilih, dan diproses menurut kebijakan privasi penyedia tersebut.
-- Log disimpan di memori HP. Berkas log hanya dibuat jika kamu menekan Ekspor. Log berisi nama domain, jadi periksa dulu sebelum membagikannya.
-- Aturan hosts diunduh dari sumber yang kamu pilih.
+- The app includes no advertising or analytics libraries.
+- Your DNS queries go to the provider you choose and are handled under that provider's privacy policy.
+- The log is kept in memory. A log file is written only when you tap Export. It contains domain names, so check it before sharing.
+- Hosts rules are downloaded from the sources you choose.
 
-## Build sendiri
+## Building
 
-Butuh JDK 17 dan Android SDK 31.
+Requires JDK 17 and Android SDK 31.
 
 ```bash
 git clone https://github.com/Exory550/Exory-Dns
@@ -65,9 +64,9 @@ cd Exory-Dns
 bash ./gradlew assemblePureDebug
 ```
 
-Setiap push juga di-build oleh GitHub Actions; APK-nya ada di artifact `apk`.
+GitHub Actions also builds every push; the APK is in the `apk` artifact.
 
-## Kredit dan lisensi
+## Credits and license
 
-Exory DNS adalah fork dari [Daedalus](https://github.com/iTXTech/Daedalus) oleh iTX Technologies, yang dimodifikasi sejak 2026.
-Dirilis di bawah [GNU General Public License v3.0](LICENSE).
+Exory DNS is a fork of [Daedalus](https://github.com/iTXTech/Daedalus) by iTX Technologies, modified since 2026.
+Released under the [GNU General Public License v3.0](LICENSE).
