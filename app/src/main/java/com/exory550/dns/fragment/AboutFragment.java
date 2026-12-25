@@ -17,6 +17,8 @@ import com.exory550.dns.Daedalus;
 import com.exory550.dns.R;
 import com.exory550.dns.util.Logger;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.Locale;
 
 /**
@@ -47,11 +49,10 @@ public class AboutFragment extends ToolbarFragment {
 
         mWebView.setOnLongClickListener(v -> true);
 
-        if (Locale.getDefault().getLanguage().equals("zh")) {
-            mWebView.loadUrl("file:///android_asset/about_html/index_zh.html");
-        } else {
-            mWebView.loadUrl("file:///android_asset/about_html/index.html");
-        }
+        // Follow the in-app language choice; Indonesian is "in" or "id" depending on Android version.
+        String language = inflater.getContext().getResources().getConfiguration().locale.getLanguage();
+        boolean indonesian = language.equals("in") || language.equals("id");
+        mWebView.loadUrl("file:///android_asset/about_html/" + (indonesian ? "index_in.html" : "index.html"));
 
         mWebView.setWebViewClient(new WebViewClient() {
             @Override
@@ -69,7 +70,9 @@ public class AboutFragment extends ToolbarFragment {
                 super.onPageFinished(view, url);
                 try {
                     mWebView.loadUrl("javascript:changeColor('"+(Daedalus.isDarkTheme() ? "#FFFFFF" : "#000000")+"')");
-                    mWebView.loadUrl("javascript:changeVersionInfo('" + Daedalus.getInstance().getPackageManager().getPackageInfo(Daedalus.getInstance().getPackageName(), 0).versionName + "', '" + BuildConfig.BUILD_TIME + "', '" + BuildConfig.GIT_COMMIT + "')");
+                    String buildDate = new SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                            .format(new Date(Long.parseLong(BuildConfig.BUILD_TIME)));
+                    mWebView.loadUrl("javascript:changeVersionInfo('" + Daedalus.getInstance().getPackageManager().getPackageInfo(Daedalus.getInstance().getPackageName(), 0).versionName + "', '" + buildDate + "', '" + BuildConfig.GIT_COMMIT + "')");
                 } catch (Exception e) {
                     Logger.logException(e);
                 }
