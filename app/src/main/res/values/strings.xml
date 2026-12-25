@@ -167,4 +167,10 @@
     <string name="test_no_record">No %s record</string>
     <string name="test_via_primary">Active DNS, primary: %s</string>
     <string name="test_via_secondary">Active DNS, backup: %s</string>
+    <string name="log_search">Search domain or text</string>
+    <string name="log_filter_all">All</string>
+    <string name="log_filter_blocked">Blocked</string>
+    <string name="log_filter_error">Errors</string>
+    <string name="log_empty">No matching entries</string>
+    <string name="log_empty_blocked">No blocked domains recorded. Blocked domains are only recorded in Advanced Mode.</string>
 </resources>

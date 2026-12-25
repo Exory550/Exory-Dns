@@ -1,22 +1,9 @@
-This application can create a VPN tunnel to modify the DNS settings on Android.
+Exory DNS changes the DNS server on Android without root, using a local VPN service.
 
-Features
-* No root access required, no ads contained
-* Functional under data connection
-* A tester for DNS servers
-* IPv6 support (including Rules!)
-* Custom DNS server
-* Custom hosts and DNSMasq configuration
-* EXTREME LOW power consume
-* Material Design
+- UDP, TCP, DNS over TLS and DNS over HTTPS
+- Cloudflare, Google, Quad9, AdGuard and custom servers
+- One-tap ad blocking and fastest server search
+- DNS test, searchable log, local hosts and DNSMasq rules, per-app filter
+- Light and dark themes, English and Indonesian
 
-Supported DNS Query Methods:
-* UDP
-* TCP
-* DNS over TLS (RFC7858)
-* DNS over HTTPS (RFC8484)
-* DNS over HTTPS (Google JSON)
-
-Users must comply with local laws and regulations.
-
-Read more: <a href="https://github.com/iTXTech/Exory-Dns/wiki">Wiki</a>
+A fork of Daedalus by iTX Technologies, licensed under GPLv3.

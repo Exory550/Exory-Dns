@@ -16,6 +16,7 @@ import java.io.FileDescriptor;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.util.Arrays;
@@ -126,6 +127,7 @@ public abstract class Provider {
                 Logger.logException(e);
             }
         }
+        logIfBlocked(responsePayload);
         UdpPacket udpOutPacket = (UdpPacket) requestPacket.getPayload();
         UdpPacket.Builder payLoadBuilder = new UdpPacket.Builder(udpOutPacket)
                 .srcPort(udpOutPacket.getHeader().getDstPort())
@@ -160,6 +162,29 @@ public abstract class Provider {
         }
 
         queueDeviceWrite(ipOutPacket);
+    }
+
+    /** Blocking resolvers and rules answer with an unroutable address such as 0.0.0.0. */
+    private void logIfBlocked(byte[] responsePayload) {
+        try {
+            DnsMessage message = new DnsMessage(responsePayload);
+            String name = message.getQuestion().name.toString();
+            if (name.equalsIgnoreCase("localhost")) {
+                return;
+            }
+            for (Record<?> record : message.answerSection) {
+                if (record.getPayload().getType() == Record.TYPE.A || record.getPayload().getType() == Record.TYPE.AAAA) {
+                    // The text is a literal address, so this does not look anything up
+                    InetAddress address = InetAddress.getByName(record.getPayload().toString());
+                    if (address.isAnyLocalAddress() || address.isLoopbackAddress()) {
+                        Logger.blocked(name);
+                        return;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // Not a readable answer; it is still forwarded as before
+        }
     }
 
     protected void writeToDevice(FileOutputStream outFd) throws DaedalusVpnService.VpnNetworkException {

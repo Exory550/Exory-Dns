@@ -1,5 +1,10 @@
 package com.exory550.dns.fragment;
 
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.widget.EditText;
+import android.widget.RadioGroup;
+import com.exory550.dns.util.LogFilter;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
@@ -35,11 +40,39 @@ public class LogFragment extends ToolbarFragment implements Toolbar.OnMenuItemCl
     @Override
     public void onViewCreated(View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        ((RadioGroup) view.findViewById(R.id.group_log_filter))
+                .setOnCheckedChangeListener((group, id) -> refresh());
+        ((EditText) view.findViewById(R.id.editText_log_search)).addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                refresh();
+            }
+        });
         refresh();
     }
 
     private void refresh() {
-        ((TextView) getView().findViewById(R.id.textView_log)).setText(Logger.getLog());
+        View view = getView();
+        if (view == null) {
+            return;
+        }
+        int checked = ((RadioGroup) view.findViewById(R.id.group_log_filter)).getCheckedRadioButtonId();
+        int kind = checked == R.id.filter_blocked ? LogFilter.BLOCKED
+                : checked == R.id.filter_error ? LogFilter.ERROR : LogFilter.ALL;
+        String search = ((EditText) view.findViewById(R.id.editText_log_search)).getText().toString();
+        String text = LogFilter.apply(Logger.getLog(), kind, search);
+        if (text.isEmpty()) {
+            text = getString(kind == LogFilter.BLOCKED ? R.string.log_empty_blocked : R.string.log_empty);
+        }
+        ((TextView) view.findViewById(R.id.textView_log)).setText(text);
     }
 
     private void export() {

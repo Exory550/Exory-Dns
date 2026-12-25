@@ -50,6 +50,10 @@ public class Logger {
         send("[INFO] " + message);
     }
 
+    public static void blocked(String domain) {
+        send("[BLOCKED] " + domain);
+    }
+
     public static void debug(String message) {
         send("[DEBUG] " + message);
     }

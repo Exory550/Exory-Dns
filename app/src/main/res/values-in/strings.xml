@@ -153,4 +153,10 @@
     <string name="test_no_record">Tidak ada record %s</string>
     <string name="test_via_primary">DNS aktif utama: %s</string>
     <string name="test_via_secondary">DNS aktif cadangan: %s</string>
+    <string name="log_search">Cari domain atau teks</string>
+    <string name="log_filter_all">Semua</string>
+    <string name="log_filter_blocked">Diblokir</string>
+    <string name="log_filter_error">Error</string>
+    <string name="log_empty">Tidak ada catatan yang cocok</string>
+    <string name="log_empty_blocked">Belum ada domain diblokir. Pencatatan hanya berjalan dalam Mode Lanjutan.</string>
 </resources>

@@ -1,1 +1,1 @@
-Exory-Dns: Android DNS modifier without root.
+No-root DNS changer with DoH, DoT and one-tap ad blocking
