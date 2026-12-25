@@ -43,3 +43,7 @@ captures/
 *.jks
 
 app/google-services.json
+
+*.keystore
+*.p12
+*.b64
