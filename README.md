@@ -70,3 +70,8 @@ GitHub Actions also builds every push; the APK is in the `apk` artifact.
 
 Exory DNS is a fork of [Daedalus](https://github.com/iTXTech/Daedalus) by iTX Technologies, modified since 2026.
 Released under the [GNU General Public License v3.0](LICENSE).
+
+## Support
+
+Exory DNS is free and open source. If you find it useful, you can [support development on Saweria](https://saweria.co/exory). Donations are voluntary and unlock no extra features.
+
