@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0
+
+First stable release.
+
+### Added
+- Redesigned About page that follows the app language
+- Saweria link to support development
+
 ## 1.0.0-beta.1
 
 First test release, forked from Daedalus.

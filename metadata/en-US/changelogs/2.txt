@@ -1,0 +1,1 @@
+First stable release: redesigned About page and a link to support development.

@@ -69,6 +69,7 @@ GitHub Actions also builds every push; the APK is in the `apk` artifact.
 ## Credits and license
 
 Exory DNS is a fork of [Daedalus](https://github.com/iTXTech/Daedalus) by iTX Technologies, modified since 2026.
+Not affiliated with or endorsed by iTX Technologies.
 Released under the [GNU General Public License v3.0](LICENSE).
 
 ## Support
