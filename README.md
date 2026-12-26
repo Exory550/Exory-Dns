@@ -41,6 +41,16 @@ Requires Android 5.0 or newer. Download the APK from [Releases](https://github.c
 
 The VPN runs locally on your device and is only used to direct DNS. It does not hide your IP address.
 
+### Install and update with Obtainium
+
+1. Install [Obtainium](https://github.com/ImranR98/Obtainium).
+2. Tap **Add App** and paste `https://github.com/Exory550/Exory-Dns`
+3. Tap **Add**, then **Install**. Obtainium will notify you about new releases.
+
+## Development note
+
+Much of this app's code was written with AI assistance and reviewed through automated builds and testing on real devices. It has not had an independent security audit.
+
 ## Good to know
 
 - UDP and TCP are **not encrypted**. Choose DoT or DoH for privacy.
