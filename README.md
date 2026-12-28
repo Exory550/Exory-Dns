@@ -47,10 +47,6 @@ The VPN runs locally on your device and is only used to direct DNS. It does not 
 2. Tap **Add App** and paste `https://github.com/Exory550/Exory-Dns`
 3. Tap **Add**, then **Install**. Obtainium will notify you about new releases.
 
-## Development note
-
-Much of this app's code was written with AI assistance and reviewed through automated builds and testing on real devices. It has not had an independent security audit.
-
 ## Good to know
 
 - UDP and TCP are **not encrypted**. Choose DoT or DoH for privacy.
@@ -86,3 +82,7 @@ Released under the [GNU General Public License v3.0](LICENSE).
 
 Exory DNS is free and open source. If you find it useful, you can [support development on Saweria](https://saweria.co/exory). Donations are voluntary and unlock no extra features.
 
+
+## Development
+
+Much of this app's code was written with the help of Claude, an AI assistant by Anthropic. Changes are tested by the maintainer. It has not had an independent security audit.
