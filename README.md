@@ -82,7 +82,7 @@ Released under the [GNU General Public License v3.0](LICENSE).
 
 ## Support
 
-Exory DNS is free and open source. If you find it useful, you can [support development on Saweria](https://saweria.co/exory). Donations are voluntary and unlock no extra features.
+Exory DNS is free and open source. If you find it useful, you can [support development on Saweria](https://saweria.co/exory) or [SociaBuzz](https://sociabuzz.com/exory/tribe). Donations are voluntary and unlock no extra features.
 
 
 ## Development
