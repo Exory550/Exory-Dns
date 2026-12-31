@@ -218,7 +218,7 @@ public class Daedalus extends Application {
     }
 
     public static boolean switchService() {
-        if (DaedalusVpnService.isActivated()) {
+        if (DaedalusVpnService.isActivated() || DaedalusVpnService.isStandby()) {
             deactivateService(instance);
             return false;
         } else {
@@ -248,7 +248,8 @@ public class Daedalus extends Application {
 
     public static void activateService(Context context, boolean forceForeground) {
         prepareServers();
-        if ((getInstance().prefs.getBoolean("settings_foreground", false) || forceForeground)
+        if ((getInstance().prefs.getBoolean("settings_foreground", false) || forceForeground
+                || DaedalusVpnService.isAutoNetwork())
                 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Logger.info("Starting foreground service");
             context.startForegroundService(Daedalus.getServiceIntent(context).setAction(DaedalusVpnService.ACTION_ACTIVATE)

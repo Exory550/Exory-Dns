@@ -40,6 +40,24 @@
             </intent-filter>
         </service>
 
+        <receiver
+                android:name=".widget.DnsWidget"
+                android:label="@string/app_name"
+                android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                    android:name="android.appwidget.provider"
+                    android:resource="@xml/widget_dns_info"/>
+        </receiver>
+        <activity
+                android:name=".activity.WidgetToggleActivity"
+                android:theme="@android:style/Theme.NoDisplay"
+                android:excludeFromRecents="true"
+                android:taskAffinity=""
+                android:exported="false"/>
+
         <receiver android:name=".receiver.BootBroadcastReceiver"
                   android:exported="false">
             <intent-filter>

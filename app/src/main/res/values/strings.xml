@@ -183,4 +183,21 @@
     <string name="stats_today">Today</string>
     <string name="stats_value">%1$d requests · %2$d blocked</string>
     <string name="stats_need_advanced">Turn on Advanced Mode in Settings to count.</string>
+    <string name="settings_auto_network">Automatic by network</string>
+    <string name="auto_network_off">Always on</string>
+    <string name="auto_network_mobile">Only on mobile data (off on Wi-Fi)</string>
+    <string name="auto_network_wifi">Only on Wi-Fi (off on mobile data)</string>
+    <string name="notice_standby">Exory DNS is waiting for the chosen network</string>
+    <string name="home_status_standby">Waiting for network</string>
+    <string name="widget_paused">Paused</string>
+    <string name="settings_backup">Backup</string>
+    <string name="settings_backup_save">Back up settings</string>
+    <string name="settings_backup_save_summary">Save settings, servers and rule list to a file</string>
+    <string name="settings_backup_restore">Restore settings</string>
+    <string name="settings_backup_restore_summary">Load them from a backup file</string>
+    <string name="restore_confirm">Current settings will be replaced.</string>
+    <string name="backup_saved">Backup saved.</string>
+    <string name="backup_failed">Could not save the backup.</string>
+    <string name="restore_done">Settings restored. Download the rules again in Rules if you use them.</string>
+    <string name="restore_failed">This is not a valid Exory DNS backup.</string>
 </resources>

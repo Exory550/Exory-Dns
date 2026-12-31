@@ -22,5 +22,15 @@
         <item>in</item>
         <item>en</item>
     </string-array>
+    <string-array name="auto_network_values">
+        <item>off</item>
+        <item>mobile</item>
+        <item>wifi</item>
+    </string-array>
+    <string-array name="auto_network_entries">
+        <item>@string/auto_network_off</item>
+        <item>@string/auto_network_mobile</item>
+        <item>@string/auto_network_wifi</item>
+    </string-array>
 </resources>
 

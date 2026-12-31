@@ -35,6 +35,9 @@
 - Quick Settings tile and activation on boot
 - Pause for 5 or 15 minutes with automatic resume
 - Daily request and blocked counts (Advanced Mode)
+- Automatic on/off by network type (mobile data or Wi-Fi)
+- Home screen widget
+- Back up and restore settings
 - Light and dark themes, English and Indonesian
 
 ## Installation

@@ -1,6 +1,15 @@
 package com.exory550.dns.fragment;
 
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.net.Uri;
+import androidx.appcompat.app.AlertDialog;
+import com.exory550.dns.service.DaedalusVpnService;
+import com.exory550.dns.util.Backup;
+import com.exory550.dns.util.Logger;
+import java.io.InputStream;
+import java.io.OutputStream;
 import android.text.InputType;
 import android.widget.Toast;
 import java.text.NumberFormat;
@@ -26,6 +35,8 @@ import java.util.ArrayList;
  * (at your option) any later version.
  */
 public class GlobalConfigFragment extends PreferenceFragmentCompat {
+    private static final int REQUEST_BACKUP = 10;
+    private static final int REQUEST_RESTORE = 11;
 
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
@@ -61,6 +72,28 @@ public class GlobalConfigFragment extends PreferenceFragmentCompat {
                 return false;
             }
             preference.setSummary(queryMethod.getEntries()[Integer.parseInt((String) value)]);
+            return true;
+        });
+
+        ListPreference autoNetwork = findPreference(DaedalusVpnService.PREF_AUTO_NETWORK);
+        autoNetwork.setSummary(autoNetwork.getEntry());
+        autoNetwork.setOnPreferenceChangeListener((preference, value) -> {
+            Daedalus.getPrefs().edit().putString(DaedalusVpnService.PREF_AUTO_NETWORK, (String) value).commit();
+            preference.setSummary(autoNetwork.getEntries()[autoNetwork.findIndexOfValue((String) value)]);
+            if (DaedalusVpnService.isActivated() || DaedalusVpnService.isStandby()) {
+                Daedalus.activateService(Daedalus.getInstance());
+            }
+            return true;
+        });
+
+        findPreference("settings_backup_save").setOnPreferenceClickListener(preference -> {
+            pickFile(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                    .setType("application/json")
+                    .putExtra(Intent.EXTRA_TITLE, "exory-dns-backup.json"), REQUEST_BACKUP);
+            return true;
+        });
+        findPreference("settings_backup_restore").setOnPreferenceClickListener(preference -> {
+            pickFile(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), REQUEST_RESTORE);
             return true;
         });
 
@@ -127,6 +160,61 @@ public class GlobalConfigFragment extends PreferenceFragmentCompat {
         updateOptions(advanced.isChecked(), "settings_advanced");
         updateOptions(appFilter.isChecked(), "settings_app_filter");
         showQueryMethod(advanced.isChecked());
+    }
+
+    private void pickFile(Intent intent, int request) {
+        try {
+            startActivityForResult(intent.addCategory(Intent.CATEGORY_OPENABLE), request);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(getActivity(), R.string.backup_failed, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    public void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (result != Activity.RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+        Uri uri = data.getData();
+        if (request == REQUEST_BACKUP) {
+            try (OutputStream out = getActivity().getContentResolver().openOutputStream(uri, "wt")) {
+                Backup.write(out);
+                Toast.makeText(getActivity(), R.string.backup_saved, Toast.LENGTH_LONG).show();
+            } catch (Exception e) {
+                Logger.logException(e);
+                Toast.makeText(getActivity(), R.string.backup_failed, Toast.LENGTH_LONG).show();
+            }
+        } else if (request == REQUEST_RESTORE) {
+            new AlertDialog.Builder(getActivity())
+                    .setTitle(R.string.settings_backup_restore)
+                    .setMessage(R.string.restore_confirm)
+                    .setPositiveButton(android.R.string.ok, (dialog, which) -> restore(uri))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+        }
+    }
+
+    private void restore(Uri uri) {
+        if (getActivity() == null) {
+            return;
+        }
+        try (InputStream in = getActivity().getContentResolver().openInputStream(uri)) {
+            Backup.restore(in);
+        } catch (Exception e) {
+            Logger.logException(e);
+            Toast.makeText(getActivity(), R.string.restore_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (DaedalusVpnService.isActivated() || DaedalusVpnService.isStandby()
+                || DaedalusVpnService.getPausedUntil() != 0) {
+            Daedalus.deactivateService(Daedalus.getInstance());
+        }
+        Toast.makeText(getActivity(), R.string.restore_done, Toast.LENGTH_LONG).show();
+        com.exory550.dns.util.Locales.update(Daedalus.getInstance());
+        getActivity().startActivity(new Intent(Daedalus.getInstance(), MainActivity.class)
+                .putExtra(MainActivity.LAUNCH_FRAGMENT, MainActivity.FRAGMENT_SETTINGS)
+                .putExtra(MainActivity.LAUNCH_NEED_RECREATE, true));
     }
 
     private String lines(String value) {

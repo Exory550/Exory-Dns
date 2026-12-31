@@ -169,4 +169,21 @@
     <string name="stats_today">Hari ini</string>
     <string name="stats_value">%1$d permintaan · %2$d diblokir</string>
     <string name="stats_need_advanced">Aktifkan Mode Lanjutan di Pengaturan untuk menghitung.</string>
+    <string name="settings_auto_network">Otomatis per jaringan</string>
+    <string name="auto_network_off">Selalu aktif</string>
+    <string name="auto_network_mobile">Hanya data seluler (mati di Wi-Fi)</string>
+    <string name="auto_network_wifi">Hanya Wi-Fi (mati di data seluler)</string>
+    <string name="notice_standby">Exory DNS menunggu jaringan yang dipilih</string>
+    <string name="home_status_standby">Menunggu jaringan</string>
+    <string name="widget_paused">Dijeda</string>
+    <string name="settings_backup">Cadangan</string>
+    <string name="settings_backup_save">Cadangkan pengaturan</string>
+    <string name="settings_backup_save_summary">Simpan pengaturan, server, dan daftar aturan ke file</string>
+    <string name="settings_backup_restore">Pulihkan pengaturan</string>
+    <string name="settings_backup_restore_summary">Muat dari file cadangan</string>
+    <string name="restore_confirm">Pengaturan saat ini akan diganti.</string>
+    <string name="backup_saved">Cadangan tersimpan.</string>
+    <string name="backup_failed">Cadangan gagal disimpan.</string>
+    <string name="restore_done">Pengaturan dipulihkan. Unduh ulang aturan di menu Aturan jika dipakai.</string>
+    <string name="restore_failed">File ini bukan cadangan Exory DNS yang valid.</string>
 </resources>

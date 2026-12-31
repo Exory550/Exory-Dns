@@ -51,6 +51,7 @@ public class HomeFragment extends ToolbarFragment {
     private final Handler ticker = new Handler(Looper.getMainLooper());
     private boolean shownActive;
     private long shownPause;
+    private boolean shownStandby;
 
     /** Keeps the counters current and notices a pause starting or ending. */
     private final Runnable tick = new Runnable() {
@@ -61,7 +62,8 @@ public class HomeFragment extends ToolbarFragment {
                 return;
             }
             if (shownActive != DaedalusVpnService.isActivated()
-                    || shownPause != DaedalusVpnService.getPausedUntil()) {
+                    || shownPause != DaedalusVpnService.getPausedUntil()
+                    || shownStandby != DaedalusVpnService.isStandby()) {
                 showState(DaedalusVpnService.isActivated());
             } else {
                 showStats(view);
@@ -91,7 +93,7 @@ public class HomeFragment extends ToolbarFragment {
                 Daedalus.isDarkTheme() ? R.drawable.logo_light : R.drawable.logo_dark);
 
         view.findViewById(R.id.button_activate).setOnClickListener(v -> {
-            if (DaedalusVpnService.isActivated()) {
+            if (DaedalusVpnService.isActivated() || DaedalusVpnService.isStandby()) {
                 Daedalus.deactivateService(getActivity().getApplicationContext());
                 showState(false);
             } else {
@@ -142,6 +144,8 @@ public class HomeFragment extends ToolbarFragment {
         long pausedUntil = active ? 0 : DaedalusVpnService.getPausedUntil();
         shownActive = DaedalusVpnService.isActivated();
         shownPause = DaedalusVpnService.getPausedUntil();
+        shownStandby = DaedalusVpnService.isStandby();
+        boolean waiting = !active && shownStandby;
 
         ImageButton button = view.findViewById(R.id.button_activate);
         button.setBackgroundResource(dark ? R.drawable.bg_power_dark : R.drawable.bg_power);
@@ -152,7 +156,8 @@ public class HomeFragment extends ToolbarFragment {
         String label = pausedUntil != 0
                 ? getString(R.string.home_status_paused,
                         DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(pausedUntil)))
-                : getString(active ? R.string.home_status_on : R.string.home_status_off);
+                : getString(active ? R.string.home_status_on
+                        : waiting ? R.string.home_status_standby : R.string.home_status_off);
         status.setText("\u25CF  " + label);
         status.setTextColor(active ? (dark ? 0xFF67E8F9 : 0xFF0E7490) : (dark ? 0xFFE2E8F0 : 0xFF334155));
         status.setBackgroundResource(active
@@ -160,7 +165,8 @@ public class HomeFragment extends ToolbarFragment {
                 : (dark ? R.drawable.bg_chip_off_dark : R.drawable.bg_chip_off));
         ((TextView) view.findViewById(R.id.textView_hint))
                 .setText(active ? R.string.home_hint_on
-                        : pausedUntil != 0 ? R.string.home_hint_paused : R.string.home_hint_off);
+                        : pausedUntil != 0 ? R.string.home_hint_paused
+                        : waiting ? R.string.home_hint_on : R.string.home_hint_off);
 
         Button pause = view.findViewById(R.id.button_pause);
         pause.setVisibility(active || pausedUntil != 0 ? View.VISIBLE : View.GONE);

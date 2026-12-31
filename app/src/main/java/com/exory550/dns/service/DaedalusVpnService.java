@@ -10,6 +10,9 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.Handler;
@@ -33,6 +36,7 @@ import com.exory550.dns.util.DnsServersDetector;
 import com.exory550.dns.util.Logger;
 import com.exory550.dns.util.RuleResolver;
 import com.exory550.dns.util.Stats;
+import com.exory550.dns.widget.DnsWidget;
 
 import java.net.Inet4Address;
 import java.net.Inet6Address;
@@ -109,6 +113,29 @@ public class DaedalusVpnService extends VpnService implements Runnable {
         }
     };
 
+    public static final String PREF_AUTO_NETWORK = "settings_auto_network";
+    public static final String AUTO_OFF = "off";
+    private static final String AUTO_MOBILE_ONLY = "mobile";
+    private static final String AUTO_WIFI_ONLY = "wifi";
+
+    private static final int NETWORK_NONE = 0;
+    private static final int NETWORK_WIFI = 1;
+    private static final int NETWORK_MOBILE = 2;
+
+    /** Turned on, but waiting because of the network rule. */
+    private static volatile boolean standby = false;
+    private ConnectivityManager.NetworkCallback networkCallback;
+    private boolean networkCheckPending = false;
+    private final Runnable networkCheck = this::applyNetworkRule;
+
+    public static boolean isStandby() {
+        return standby;
+    }
+
+    public static boolean isAutoNetwork() {
+        return !AUTO_OFF.equals(Daedalus.getPrefs().getString(PREF_AUTO_NETWORK, AUTO_OFF));
+    }
+
     public static boolean isActivated() {
         return activated;
     }
@@ -170,7 +197,16 @@ public class DaedalusVpnService extends VpnService implements Runnable {
             switch (intent.getAction()) {
                 case ACTION_ACTIVATE:
                     cancelPause();
-                    activate(intent.getBooleanExtra(EXTRA_FOREGROUND, false));
+                    if (isAutoNetwork()) {
+                        watchNetwork();
+                    } else {
+                        unwatchNetwork();
+                    }
+                    if (networkAllows()) {
+                        activate(intent.getBooleanExtra(EXTRA_FOREGROUND, false));
+                    } else {
+                        enterStandby();
+                    }
                     return START_STICKY;
                 case ACTION_PAUSE:
                     if (activated) {
@@ -191,8 +227,14 @@ public class DaedalusVpnService extends VpnService implements Runnable {
 
     private void activate(boolean foreground) {
         activated = true;
-        // Removes what is left from a pause or an earlier start
-        stopForeground(true);
+        standby = false;
+        // The network rule switches in the background, which needs a foreground service
+        foreground = foreground || isAutoNetwork();
+        // Removes what is left from a pause or an earlier start. A foreground start replaces
+        // the notification instead, as leaving the foreground may not be undone later.
+        if (!foreground) {
+            stopForeground(true);
+        }
         notification = null;
         if (foreground || Daedalus.getPrefs().getBoolean("settings_notification", true)) {
             NotificationCompat.Builder builder = newNotification();
@@ -261,9 +303,124 @@ public class DaedalusVpnService extends VpnService implements Runnable {
             refreshUserInterface();
             return;
         }
+        if (!networkAllows()) {
+            enterStandby();
+            return;
+        }
         Daedalus.prepareServers();
         activate(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 && Daedalus.getPrefs().getBoolean("settings_foreground", false));
+    }
+
+    private int currentNetwork() {
+        ConnectivityManager manager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        int found = NETWORK_NONE;
+        for (Network network : manager.getAllNetworks()) {
+            NetworkCapabilities capabilities = manager.getNetworkCapabilities(network);
+            if (capabilities == null
+                    || capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+                    || !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
+                continue;
+            }
+            // Android prefers Wi-Fi, while mobile data may stay connected next to it
+            if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                    || capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) {
+                return NETWORK_WIFI;
+            }
+            if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) {
+                found = NETWORK_MOBILE;
+            }
+        }
+        return found;
+    }
+
+    private boolean networkAllows() {
+        String rule = Daedalus.getPrefs().getString(PREF_AUTO_NETWORK, AUTO_OFF);
+        int network = currentNetwork();
+        return !(AUTO_MOBILE_ONLY.equals(rule) && network == NETWORK_WIFI)
+                && !(AUTO_WIFI_ONLY.equals(rule) && network == NETWORK_MOBILE);
+    }
+
+    private void watchNetwork() {
+        if (networkCallback != null) {
+            return;
+        }
+        networkCallback = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(Network network) {
+                scheduleNetworkCheck();
+            }
+
+            @Override
+            public void onCapabilitiesChanged(Network network, NetworkCapabilities capabilities) {
+                scheduleNetworkCheck();
+            }
+
+            @Override
+            public void onLost(Network network) {
+                scheduleNetworkCheck();
+            }
+        };
+        ((ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE)).registerNetworkCallback(
+                new NetworkRequest.Builder()
+                        .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(),
+                networkCallback);
+    }
+
+    private void unwatchNetwork() {
+        handler.removeCallbacks(networkCheck);
+        networkCheckPending = false;
+        if (networkCallback != null) {
+            ((ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE))
+                    .unregisterNetworkCallback(networkCallback);
+            networkCallback = null;
+        }
+    }
+
+    /** Waits for the change to settle. Frequent signal updates do not postpone a pending check. */
+    private void scheduleNetworkCheck() {
+        handler.post(() -> {
+            if (networkCallback != null && !networkCheckPending) {
+                networkCheckPending = true;
+                handler.postDelayed(networkCheck, 1500);
+            }
+        });
+    }
+
+    private void applyNetworkRule() {
+        networkCheckPending = false;
+        // A pause is applied first; with no network at all there is nothing to decide
+        if (pausedUntil != 0 || networkCallback == null || currentNetwork() == NETWORK_NONE) {
+            return;
+        }
+        boolean allowed = networkAllows();
+        if (activated && !allowed) {
+            enterStandby();
+        } else if (standby && allowed) {
+            if (VpnService.prepare(this) != null) {
+                stopThread();
+                return;
+            }
+            Daedalus.prepareServers();
+            activate(Daedalus.getPrefs().getBoolean("settings_foreground", false));
+        }
+    }
+
+    private void enterStandby() {
+        standby = true;
+        NotificationCompat.Builder builder = newNotification();
+        builder.setContentTitle(getString(R.string.notice_standby))
+                .addAction(R.drawable.ic_clear, getResources().getString(R.string.button_text_deactivate),
+                        receiverIntent(StatusBarBroadcastReceiver.STATUS_BAR_BTN_DEACTIVATE_CLICK_ACTION));
+        try {
+            startForeground(NOTIFICATION_ACTIVATED, builder.build());
+        } catch (Exception e) {
+            Logger.logException(e);
+        }
+        notification = null;
+        closeVpn();
+        Logger.info("Waiting because of the network rule");
+        refreshUserInterface();
     }
 
     private void cancelPause() {
@@ -308,10 +465,7 @@ public class DaedalusVpnService extends VpnService implements Runnable {
 
     private void refreshUserInterface() {
         Daedalus.updateShortcut(getApplicationContext());
-        if (MainActivity.getInstance() != null) {
-            MainActivity.getInstance().startActivity(new Intent(getApplicationContext(), MainActivity.class)
-                    .putExtra(MainActivity.LAUNCH_ACTION, MainActivity.LAUNCH_ACTION_SERVICE_DONE));
-        }
+        DnsWidget.update(getApplicationContext());
     }
 
     private void startThread() {
@@ -334,7 +488,10 @@ public class DaedalusVpnService extends VpnService implements Runnable {
     private void stopThread() {
         Log.d(TAG, "stopThread");
         boolean wasPaused = pausedUntil != 0;
+        boolean wasStandby = standby;
+        standby = false;
         cancelPause();
+        unwatchNetwork();
         boolean wasRunning = closeVpn();
         try {
             stopForeground(true);
@@ -348,7 +505,7 @@ public class DaedalusVpnService extends VpnService implements Runnable {
         if (wasRunning) {
             Logger.info("Exory-Dns VPN service has stopped");
         }
-        if (wasRunning || wasPaused) {
+        if (wasRunning || wasPaused || wasStandby) {
             refreshUserInterface();
         }
     }

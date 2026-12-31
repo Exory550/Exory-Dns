@@ -189,12 +189,12 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
     public void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (result == Activity.RESULT_OK) {
+        // Other results, such as the backup file pickers, must not turn the service on
+        if (request == 0 && result == Activity.RESULT_OK) {
             Daedalus.activateService(Daedalus.getInstance());
             updateMainButton(R.string.button_text_deactivate);
             Daedalus.updateShortcut(getApplicationContext());
         }
-        super.onActivityResult(request, result, data);
     }
 
     private void updateMainButton(int id) {

@@ -6,6 +6,9 @@
 - Pause protection for 5 or 15 minutes, then it turns itself back on
 - Today's request and blocked counts on the home screen (Advanced Mode, stored only on the device)
 - SociaBuzz link to support development
+- Automatic on/off by network: only on mobile data or only on Wi-Fi
+- Home screen widget
+- Back up and restore settings
 
 ### Changed
 - Targets Android 14 and asks for the notification permission on Android 13 and newer

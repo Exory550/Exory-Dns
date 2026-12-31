@@ -26,6 +26,13 @@
                 android:key="settings_boot"
                 android:title="@string/settings_boot"
                 android:defaultValue="false"/>
+        <ListPreference
+                android:key="settings_auto_network"
+                android:title="@string/settings_auto_network"
+                android:dialogTitle="@string/settings_auto_network"
+                android:entries="@array/auto_network_entries"
+                android:entryValues="@array/auto_network_values"
+                android:defaultValue="off"/>
         <SwitchPreference
                 android:key="settings_notification"
                 android:title="@string/settings_notification"
@@ -109,6 +116,20 @@
                 android:title="@string/settings_debug_output"
                 android:defaultValue="false"
                 android:enabled="false"/>
+    </PreferenceCategory>
+
+    <PreferenceCategory
+            app:iconSpaceReserved="false"
+            android:key="settings_backup"
+            android:title="@string/settings_backup">
+        <com.exory550.dns.widget.ClickPreference
+                android:key="settings_backup_save"
+                android:title="@string/settings_backup_save"
+                android:summary="@string/settings_backup_save_summary"/>
+        <com.exory550.dns.widget.ClickPreference
+                android:key="settings_backup_restore"
+                android:title="@string/settings_backup_restore"
+                android:summary="@string/settings_backup_restore_summary"/>
     </PreferenceCategory>
 
     <PreferenceCategory
