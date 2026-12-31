@@ -10,6 +10,7 @@ import com.exory550.dns.service.DaedalusVpnService;
 import org.minidns.dnsmessage.DnsMessage;
 import org.minidns.dnsname.DnsName;
 import org.minidns.record.*;
+import org.minidns.record.Record;
 import org.pcap4j.packet.IpPacket;
 
 import java.io.IOException;
