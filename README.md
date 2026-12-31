@@ -80,11 +80,15 @@ Exory DNS is a fork of [Daedalus](https://github.com/iTXTech/Daedalus) by iTX Te
 Not affiliated with or endorsed by iTX Technologies.
 Released under the [GNU General Public License v3.0](LICENSE).
 
-## Support
-
-Exory DNS is free and open source. If you find it useful, you can [support development on Saweria](https://saweria.co/exory) or [SociaBuzz](https://sociabuzz.com/exory/tribe). Donations are voluntary and unlock no extra features.
-
-
 ## Development
 
 Much of this app's code was written with the help of Claude, an AI assistant by Anthropic. Changes are tested by the maintainer. It has not had an independent security audit.
+
+## Support the project
+
+If you find this project useful, you can support its development. Thank you!
+
+- [SociaBuzz](https://sociabuzz.com/exory/tribe)
+- [Saweria](https://saweria.co/exory)
+
+Donations are voluntary and unlock no extra features.
