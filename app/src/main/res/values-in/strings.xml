@@ -159,4 +159,14 @@
     <string name="log_filter_error">Error</string>
     <string name="log_empty">Tidak ada catatan yang cocok</string>
     <string name="log_empty_blocked">Belum ada domain diblokir. Pencatatan hanya berjalan dalam Mode Lanjutan.</string>
+    <string name="button_pause">Jeda</string>
+    <string name="button_pause_5">Jeda 5 mnt</string>
+    <string name="button_resume">Lanjutkan</string>
+    <string name="pause_minutes">%d menit</string>
+    <string name="notice_paused">Exory DNS dijeda sampai %s</string>
+    <string name="home_status_paused">Dijeda sampai %s</string>
+    <string name="home_hint_paused">Ketuk untuk lanjutkan sekarang</string>
+    <string name="stats_today">Hari ini</string>
+    <string name="stats_value">%1$d permintaan · %2$d diblokir</string>
+    <string name="stats_need_advanced">Aktifkan Mode Lanjutan di Pengaturan untuk menghitung.</string>
 </resources>

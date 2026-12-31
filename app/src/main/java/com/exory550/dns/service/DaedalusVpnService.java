@@ -1,6 +1,6 @@
 package com.exory550.dns.service;
 
-import android.app.Notification;
+import android.app.AlarmManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -12,6 +12,9 @@ import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.VpnService;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.os.ParcelFileDescriptor;
 import android.system.OsConstants;
 import android.util.Log;
@@ -29,12 +32,15 @@ import com.exory550.dns.server.DnsServerHelper;
 import com.exory550.dns.util.DnsServersDetector;
 import com.exory550.dns.util.Logger;
 import com.exory550.dns.util.RuleResolver;
+import com.exory550.dns.util.Stats;
 
 import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.text.DateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
 
 /**
@@ -57,7 +63,12 @@ public class DaedalusVpnService extends VpnService implements Runnable {
     public static final String ACTION_ACTIVATE = "com.exory550.dns.service.DaedalusVpnService.ACTION_ACTIVATE";
     public static final String ACTION_DEACTIVATE = "com.exory550.dns.service.DaedalusVpnService.ACTION_DEACTIVATE";
 
-    private static final int NOTIFICATION_ACTIVATED = 0;
+    public static final String ACTION_PAUSE = "com.exory550.dns.service.DaedalusVpnService.ACTION_PAUSE";
+    public static final String EXTRA_MINUTES = "minutes";
+    public static final String EXTRA_FOREGROUND = "foreground";
+
+    // startForeground() does not accept 0
+    private static final int NOTIFICATION_ACTIVATED = 1;
 
     private static final String TAG = "DaedalusVpnService";
     private static final String CHANNEL_ID = "daedalus_channel_1";
@@ -79,8 +90,31 @@ public class DaedalusVpnService extends VpnService implements Runnable {
     private static boolean activated = false;
     private static BroadcastReceiver receiver;
 
+    /** Wall clock time the pause ends, for display; 0 when not paused. */
+    private static volatile long pausedUntil = 0;
+    /** The same moment on the clock that cannot be changed by the user. */
+    private long resumeAt = 0;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable pauseCheck = new Runnable() {
+        @Override
+        public void run() {
+            if (pausedUntil == 0) {
+                return;
+            }
+            if (SystemClock.elapsedRealtime() >= resumeAt) {
+                resume();
+            } else {
+                handler.postDelayed(this, 1000);
+            }
+        }
+    };
+
     public static boolean isActivated() {
         return activated;
+    }
+
+    public static long getPausedUntil() {
+        return pausedUntil;
     }
 
     private static int getPendingIntent(int flag) {
@@ -132,65 +166,152 @@ public class DaedalusVpnService extends VpnService implements Runnable {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null) {
+        if (intent != null && intent.getAction() != null) {
             switch (intent.getAction()) {
                 case ACTION_ACTIVATE:
-                    activated = true;
-                    if (Daedalus.getPrefs().getBoolean("settings_notification", true)) {
-                        NotificationManager manager = (NotificationManager) this.getSystemService(Context.NOTIFICATION_SERVICE);
-
-                        NotificationCompat.Builder builder;
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_LOW);
-                            manager.createNotificationChannel(channel);
-                            builder = new NotificationCompat.Builder(this, CHANNEL_ID);
-                        } else {
-                            builder = new NotificationCompat.Builder(this);
-                        }
-
-                        Intent deactivateIntent = new Intent(StatusBarBroadcastReceiver.STATUS_BAR_BTN_DEACTIVATE_CLICK_ACTION);
-                        deactivateIntent.setClass(this, StatusBarBroadcastReceiver.class);
-                        Intent settingsIntent = new Intent(StatusBarBroadcastReceiver.STATUS_BAR_BTN_SETTINGS_CLICK_ACTION);
-                        settingsIntent.setClass(this, StatusBarBroadcastReceiver.class);
-                        PendingIntent pIntent = PendingIntent.getActivity(this, 0,
-                                new Intent(this, MainActivity.class), getPendingIntent(PendingIntent.FLAG_UPDATE_CURRENT));
-                        builder.setWhen(0)
-                                .setContentTitle(getResources().getString(R.string.notice_activated))
-                                .setDefaults(NotificationCompat.DEFAULT_LIGHTS)
-                                .setSmallIcon(R.drawable.ic_security)
-                                .setColor(getResources().getColor(R.color.colorPrimary)) //backward compatibility
-                                .setAutoCancel(false)
-                                .setOngoing(true)
-                                .setTicker(getResources().getString(R.string.notice_activated))
-                                .setContentIntent(pIntent)
-                                .addAction(R.drawable.ic_clear, getResources().getString(R.string.button_text_deactivate),
-                                        PendingIntent.getBroadcast(this, 0,
-                                                deactivateIntent, getPendingIntent(PendingIntent.FLAG_UPDATE_CURRENT)))
-                                .addAction(R.drawable.ic_settings, getResources().getString(R.string.action_settings),
-                                        PendingIntent.getBroadcast(this, 0,
-                                                settingsIntent, getPendingIntent(PendingIntent.FLAG_UPDATE_CURRENT)));
-
-                        Notification notification = builder.build();
-
-                        manager.notify(NOTIFICATION_ACTIVATED, notification);
-
-                        this.notification = builder;
-                    }
-
-                    Daedalus.initRuleResolver();
-                    startThread();
-                    Daedalus.updateShortcut(getApplicationContext());
-                    if (MainActivity.getInstance() != null) {
-                        MainActivity.getInstance().startActivity(new Intent(getApplicationContext(), MainActivity.class)
-                                .putExtra(MainActivity.LAUNCH_ACTION, MainActivity.LAUNCH_ACTION_SERVICE_DONE));
-                    }
+                    cancelPause();
+                    activate(intent.getBooleanExtra(EXTRA_FOREGROUND, false));
                     return START_STICKY;
+                case ACTION_PAUSE:
+                    if (activated) {
+                        pause(intent.getIntExtra(EXTRA_MINUTES, 5));
+                        return START_STICKY;
+                    }
+                    if (pausedUntil == 0) {
+                        stopSelf();
+                    }
+                    return START_NOT_STICKY;
                 case ACTION_DEACTIVATE:
                     stopThread();
                     return START_NOT_STICKY;
             }
         }
         return START_NOT_STICKY;
+    }
+
+    private void activate(boolean foreground) {
+        activated = true;
+        // Removes what is left from a pause or an earlier start
+        stopForeground(true);
+        notification = null;
+        if (foreground || Daedalus.getPrefs().getBoolean("settings_notification", true)) {
+            NotificationCompat.Builder builder = newNotification();
+            builder.setContentTitle(getResources().getString(R.string.notice_activated))
+                    .setTicker(getResources().getString(R.string.notice_activated))
+                    .addAction(R.drawable.ic_clear, getResources().getString(R.string.button_text_deactivate),
+                            receiverIntent(StatusBarBroadcastReceiver.STATUS_BAR_BTN_DEACTIVATE_CLICK_ACTION))
+                    .addAction(R.drawable.ic_security, getResources().getString(R.string.button_pause_5),
+                            receiverIntent(StatusBarBroadcastReceiver.STATUS_BAR_BTN_PAUSE_CLICK_ACTION))
+                    .addAction(R.drawable.ic_settings, getResources().getString(R.string.action_settings),
+                            receiverIntent(StatusBarBroadcastReceiver.STATUS_BAR_BTN_SETTINGS_CLICK_ACTION));
+            if (foreground) {
+                startForeground(NOTIFICATION_ACTIVATED, builder.build());
+            } else {
+                getNotificationManager().notify(NOTIFICATION_ACTIVATED, builder.build());
+            }
+            notification = builder;
+        }
+
+        Daedalus.initRuleResolver();
+        startThread();
+        refreshUserInterface();
+    }
+
+    /** Takes the VPN down but stays running, so it can come back by itself. */
+    private void pause(int minutes) {
+        long duration = minutes * 60000L;
+        pausedUntil = System.currentTimeMillis() + duration;
+        resumeAt = SystemClock.elapsedRealtime() + duration;
+
+        String until = DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(pausedUntil));
+        NotificationCompat.Builder builder = newNotification();
+        builder.setContentTitle(getString(R.string.notice_paused, until))
+                .addAction(R.drawable.ic_security, getResources().getString(R.string.button_resume),
+                        receiverIntent(StatusBarBroadcastReceiver.STATUS_BAR_BTN_RESUME_CLICK_ACTION))
+                .addAction(R.drawable.ic_clear, getResources().getString(R.string.button_text_deactivate),
+                        receiverIntent(StatusBarBroadcastReceiver.STATUS_BAR_BTN_DEACTIVATE_CLICK_ACTION));
+        try {
+            startForeground(NOTIFICATION_ACTIVATED, builder.build());
+        } catch (Exception e) {
+            Logger.logException(e);
+            getNotificationManager().notify(NOTIFICATION_ACTIVATED, builder.build());
+        }
+        notification = null;
+
+        closeVpn();
+
+        // The handler sleeps together with the phone, so an alarm backs it up
+        AlarmManager alarm = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+        PendingIntent resume = receiverIntent(StatusBarBroadcastReceiver.STATUS_BAR_BTN_RESUME_CLICK_ACTION);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            alarm.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, resumeAt, resume);
+        } else {
+            alarm.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, resumeAt, resume);
+        }
+        handler.postDelayed(pauseCheck, 1000);
+        Logger.info("Paused for " + minutes + " minutes");
+        refreshUserInterface();
+    }
+
+    private void resume() {
+        cancelPause();
+        if (VpnService.prepare(this) != null) {
+            // Another VPN took over while paused
+            stopThread();
+            refreshUserInterface();
+            return;
+        }
+        Daedalus.prepareServers();
+        activate(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && Daedalus.getPrefs().getBoolean("settings_foreground", false));
+    }
+
+    private void cancelPause() {
+        if (pausedUntil == 0) {
+            return;
+        }
+        pausedUntil = 0;
+        handler.removeCallbacks(pauseCheck);
+        ((AlarmManager) getSystemService(Context.ALARM_SERVICE))
+                .cancel(receiverIntent(StatusBarBroadcastReceiver.STATUS_BAR_BTN_RESUME_CLICK_ACTION));
+    }
+
+    private NotificationManager getNotificationManager() {
+        return (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+    }
+
+    private NotificationCompat.Builder newNotification() {
+        NotificationCompat.Builder builder;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            getNotificationManager().createNotificationChannel(
+                    new NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_LOW));
+            builder = new NotificationCompat.Builder(this, CHANNEL_ID);
+        } else {
+            builder = new NotificationCompat.Builder(this);
+        }
+        builder.setWhen(0)
+                .setDefaults(NotificationCompat.DEFAULT_LIGHTS)
+                .setSmallIcon(R.drawable.ic_security)
+                .setColor(getResources().getColor(R.color.colorPrimary)) //backward compatibility
+                .setAutoCancel(false)
+                .setOngoing(true)
+                .setContentIntent(PendingIntent.getActivity(this, 0,
+                        new Intent(this, MainActivity.class), getPendingIntent(PendingIntent.FLAG_UPDATE_CURRENT)));
+        return builder;
+    }
+
+    private PendingIntent receiverIntent(String action) {
+        Intent intent = new Intent(action);
+        intent.setClass(this, StatusBarBroadcastReceiver.class);
+        return PendingIntent.getBroadcast(this, 0, intent, getPendingIntent(PendingIntent.FLAG_UPDATE_CURRENT));
+    }
+
+    private void refreshUserInterface() {
+        Daedalus.updateShortcut(getApplicationContext());
+        if (MainActivity.getInstance() != null) {
+            MainActivity.getInstance().startActivity(new Intent(getApplicationContext(), MainActivity.class)
+                    .putExtra(MainActivity.LAUNCH_ACTION, MainActivity.LAUNCH_ACTION_SERVICE_DONE));
+        }
     }
 
     private void startThread() {
@@ -212,8 +333,30 @@ public class DaedalusVpnService extends VpnService implements Runnable {
 
     private void stopThread() {
         Log.d(TAG, "stopThread");
+        boolean wasPaused = pausedUntil != 0;
+        cancelPause();
+        boolean wasRunning = closeVpn();
+        try {
+            stopForeground(true);
+            getNotificationManager().cancel(NOTIFICATION_ACTIVATED);
+            notification = null;
+        } catch (Exception e) {
+            Logger.logException(e);
+        }
+        stopSelf();
+
+        if (wasRunning) {
+            Logger.info("Exory-Dns VPN service has stopped");
+        }
+        if (wasRunning || wasPaused) {
+            refreshUserInterface();
+        }
+    }
+
+    /** Returns true if the VPN was running. */
+    private boolean closeVpn() {
         activated = false;
-        boolean shouldRefresh = false;
+        boolean wasRunning = false;
         try {
             if (this.descriptor != null) {
                 this.descriptor.close();
@@ -221,39 +364,28 @@ public class DaedalusVpnService extends VpnService implements Runnable {
             }
             if (mThread != null) {
                 running = false;
-                shouldRefresh = true;
+                wasRunning = true;
+                Thread thread = mThread;
+                mThread = null;
                 if (provider != null) {
                     provider.shutdown();
-                    mThread.interrupt();
+                    thread.interrupt();
                     provider.stop();
+                    provider = null;
                 } else {
-                    mThread.interrupt();
+                    thread.interrupt();
                 }
-                mThread = null;
-            }
-            if (notification != null) {
-                NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-                notificationManager.cancel(NOTIFICATION_ACTIVATED);
-                notification = null;
             }
             dnsServers = null;
         } catch (Exception e) {
             Logger.logException(e);
         }
-        stopSelf();
-
-        if (shouldRefresh) {
+        Stats.flush();
+        if (wasRunning) {
             RuleResolver.clear();
             DnsServerHelper.clearCache();
-            Logger.info("Exory-Dns VPN service has stopped");
         }
-
-        if (shouldRefresh && MainActivity.getInstance() != null) {
-            MainActivity.getInstance().startActivity(new Intent(getApplicationContext(), MainActivity.class)
-                    .putExtra(MainActivity.LAUNCH_ACTION, MainActivity.LAUNCH_ACTION_SERVICE_DONE));
-        } else if (shouldRefresh) {
-            Daedalus.updateShortcut(getApplicationContext());
-        }
+        return wasRunning;
     }
 
     @Override
@@ -379,16 +511,22 @@ public class DaedalusVpnService extends VpnService implements Runnable {
             }
         } catch (InterruptedException ignored) {
         } catch (Exception e) {
-            MainActivity.getInstance().runOnUiThread(() ->
-                    new AlertDialog.Builder(MainActivity.getInstance())
-                            .setTitle(R.string.error_occurred)
-                            .setMessage(Logger.getExceptionMessage(e))
-                            .setPositiveButton(android.R.string.ok, (d, id) -> {
-                            })
-                            .show());
+            MainActivity activity = MainActivity.getInstance();
+            if (activity != null && mThread == Thread.currentThread()) {
+                activity.runOnUiThread(() ->
+                        new AlertDialog.Builder(activity)
+                                .setTitle(R.string.error_occurred)
+                                .setMessage(Logger.getExceptionMessage(e))
+                                .setPositiveButton(android.R.string.ok, (d, id) -> {
+                                })
+                                .show());
+            }
             Logger.logException(e);
         } finally {
-            stopThread();
+            // A thread that was replaced or stopped from outside must not stop the service
+            if (mThread == Thread.currentThread()) {
+                stopThread();
+            }
         }
     }
 

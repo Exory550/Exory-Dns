@@ -241,13 +241,18 @@ public class Daedalus extends Application {
         activateService(context, false);
     }
 
-    public static void activateService(Context context, boolean forceForeground) {
+    public static void prepareServers() {
         DaedalusVpnService.primaryServer = (AbstractDnsServer) DnsServerHelper.getServerById(DnsServerHelper.getPrimary()).clone();
         DaedalusVpnService.secondaryServer = (AbstractDnsServer) DnsServerHelper.getServerById(DnsServerHelper.getSecondary()).clone();
+    }
+
+    public static void activateService(Context context, boolean forceForeground) {
+        prepareServers();
         if ((getInstance().prefs.getBoolean("settings_foreground", false) || forceForeground)
-                && Build.VERSION.SDK_INT > Build.VERSION_CODES.O) {
+                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Logger.info("Starting foreground service");
-            context.startForegroundService(Daedalus.getServiceIntent(context).setAction(DaedalusVpnService.ACTION_ACTIVATE));
+            context.startForegroundService(Daedalus.getServiceIntent(context).setAction(DaedalusVpnService.ACTION_ACTIVATE)
+                    .putExtra(DaedalusVpnService.EXTRA_FOREGROUND, true));
         } else {
             Logger.info("Starting background service");
             context.startService(Daedalus.getServiceIntent(context).setAction(DaedalusVpnService.ACTION_ACTIVATE));
@@ -257,6 +262,11 @@ public class Daedalus extends Application {
     public static void deactivateService(Context context) {
         context.startService(getServiceIntent(context).setAction(DaedalusVpnService.ACTION_DEACTIVATE));
         context.stopService(getServiceIntent(context));
+    }
+
+    public static void pauseService(Context context, int minutes) {
+        context.startService(getServiceIntent(context).setAction(DaedalusVpnService.ACTION_PAUSE)
+                .putExtra(DaedalusVpnService.EXTRA_MINUTES, minutes));
     }
 
     public static void updateShortcut(Context context) {

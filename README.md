@@ -33,6 +33,8 @@
 - Log with search and filters for blocked domains and errors
 - Local rules (hosts and DNSMasq) and per-app filter
 - Quick Settings tile and activation on boot
+- Pause for 5 or 15 minutes with automatic resume
+- Daily request and blocked counts (Advanced Mode)
 - Light and dark themes, English and Indonesian
 
 ## Installation

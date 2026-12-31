@@ -3,6 +3,7 @@ package com.exory550.dns.receiver;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.net.VpnService;
 import com.exory550.dns.Daedalus;
 import com.exory550.dns.util.Logger;
 
@@ -20,7 +21,8 @@ import com.exory550.dns.util.Logger;
 public class BootBroadcastReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (Daedalus.getPrefs().getBoolean("settings_boot", false)) {
+        // Without VPN consent the service cannot start
+        if (Daedalus.getPrefs().getBoolean("settings_boot", false) && VpnService.prepare(context) == null) {
             Daedalus.activateService(context, true);
             Logger.info("Triggered boot receiver");
         }

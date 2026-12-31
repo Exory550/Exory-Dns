@@ -12,6 +12,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.Button;
+import com.exory550.dns.util.Stats;
+import java.text.DateFormat;
+import java.util.Date;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -42,6 +48,41 @@ import com.exory550.dns.util.Latency;
  */
 public class HomeFragment extends ToolbarFragment {
 
+    private final Handler ticker = new Handler(Looper.getMainLooper());
+    private boolean shownActive;
+    private long shownPause;
+
+    /** Keeps the counters current and notices a pause starting or ending. */
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            View view = getView();
+            if (view == null) {
+                return;
+            }
+            if (shownActive != DaedalusVpnService.isActivated()
+                    || shownPause != DaedalusVpnService.getPausedUntil()) {
+                showState(DaedalusVpnService.isActivated());
+            } else {
+                showStats(view);
+            }
+            ticker.postDelayed(this, 1000);
+        }
+    };
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        showState(DaedalusVpnService.isActivated());
+        ticker.postDelayed(tick, 1000);
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        ticker.removeCallbacks(tick);
+    }
+
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_main, container, false);
@@ -56,6 +97,14 @@ public class HomeFragment extends ToolbarFragment {
             } else {
                 startActivity(new Intent(getActivity(), MainActivity.class)
                         .putExtra(MainActivity.LAUNCH_ACTION, MainActivity.LAUNCH_ACTION_ACTIVATE));
+            }
+        });
+
+        view.findViewById(R.id.button_pause).setOnClickListener(v -> {
+            if (DaedalusVpnService.isActivated()) {
+                choosePause();
+            } else {
+                Daedalus.deactivateService(getActivity().getApplicationContext());
             }
         });
 
@@ -90,6 +139,9 @@ public class HomeFragment extends ToolbarFragment {
             return;
         }
         boolean dark = Daedalus.isDarkTheme();
+        long pausedUntil = active ? 0 : DaedalusVpnService.getPausedUntil();
+        shownActive = DaedalusVpnService.isActivated();
+        shownPause = DaedalusVpnService.getPausedUntil();
 
         ImageButton button = view.findViewById(R.id.button_activate);
         button.setBackgroundResource(dark ? R.drawable.bg_power_dark : R.drawable.bg_power);
@@ -97,16 +149,25 @@ public class HomeFragment extends ToolbarFragment {
         button.setContentDescription(getString(active ? R.string.cd_power_off : R.string.cd_power_on));
 
         TextView status = view.findViewById(R.id.textView_status);
-        status.setText("\u25CF  " + getString(active ? R.string.home_status_on : R.string.home_status_off));
+        String label = pausedUntil != 0
+                ? getString(R.string.home_status_paused,
+                        DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(pausedUntil)))
+                : getString(active ? R.string.home_status_on : R.string.home_status_off);
+        status.setText("\u25CF  " + label);
         status.setTextColor(active ? (dark ? 0xFF67E8F9 : 0xFF0E7490) : (dark ? 0xFFE2E8F0 : 0xFF334155));
         status.setBackgroundResource(active
                 ? (dark ? R.drawable.bg_chip_on_dark : R.drawable.bg_chip_on)
                 : (dark ? R.drawable.bg_chip_off_dark : R.drawable.bg_chip_off));
         ((TextView) view.findViewById(R.id.textView_hint))
-                .setText(active ? R.string.home_hint_on : R.string.home_hint_off);
+                .setText(active ? R.string.home_hint_on
+                        : pausedUntil != 0 ? R.string.home_hint_paused : R.string.home_hint_off);
+
+        Button pause = view.findViewById(R.id.button_pause);
+        pause.setVisibility(active || pausedUntil != 0 ? View.VISIBLE : View.GONE);
+        pause.setText(active ? R.string.button_pause : R.string.button_text_deactivate);
 
         float elevation = 1.5f * getResources().getDisplayMetrics().density;
-        for (int id : new int[]{R.id.card_dns, R.id.card_info, R.id.card_tools}) {
+        for (int id : new int[]{R.id.card_dns, R.id.card_info, R.id.card_stats, R.id.card_tools}) {
             View card = view.findViewById(id);
             int padding = card.getPaddingLeft();
             card.setBackgroundResource(dark ? R.drawable.bg_card_dark : R.drawable.bg_card);
@@ -126,6 +187,27 @@ public class HomeFragment extends ToolbarFragment {
         if (!systemDns) {
             showInfo(view);
         }
+        showStats(view);
+    }
+
+    private void showStats(View view) {
+        ((TextView) view.findViewById(R.id.textView_stats))
+                .setText(getString(R.string.stats_value, Stats.getQueries(), Stats.getBlocked()));
+        view.findViewById(R.id.textView_stats_hint).setVisibility(
+                Daedalus.getPrefs().getBoolean("settings_advanced_switch", false) ? View.GONE : View.VISIBLE);
+    }
+
+    private void choosePause() {
+        int[] minutes = {5, 15};
+        String[] labels = {getString(R.string.pause_minutes, 5), getString(R.string.pause_minutes, 15)};
+        new AlertDialog.Builder(getActivity())
+                .setTitle(R.string.button_pause)
+                .setItems(labels, (dialog, which) -> {
+                    if (getActivity() != null) {
+                        Daedalus.pauseService(getActivity().getApplicationContext(), minutes[which]);
+                    }
+                })
+                .show();
     }
 
     private void showInfo(View view) {

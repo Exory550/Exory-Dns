@@ -173,4 +173,14 @@
     <string name="log_filter_error">Errors</string>
     <string name="log_empty">No matching entries</string>
     <string name="log_empty_blocked">No blocked domains recorded. Blocked domains are only recorded in Advanced Mode.</string>
+    <string name="button_pause">Pause</string>
+    <string name="button_pause_5">Pause 5 min</string>
+    <string name="button_resume">Resume</string>
+    <string name="pause_minutes">%d minutes</string>
+    <string name="notice_paused">Exory DNS is paused until %s</string>
+    <string name="home_status_paused">Paused until %s</string>
+    <string name="home_hint_paused">Tap to resume now</string>
+    <string name="stats_today">Today</string>
+    <string name="stats_value">%1$d requests · %2$d blocked</string>
+    <string name="stats_need_advanced">Turn on Advanced Mode in Settings to count.</string>
 </resources>

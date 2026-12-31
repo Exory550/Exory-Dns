@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import com.exory550.dns.Daedalus;
 import com.exory550.dns.activity.MainActivity;
+import com.exory550.dns.service.DaedalusVpnService;
 import com.exory550.dns.util.Logger;
 
 import java.lang.reflect.Method;
@@ -24,8 +25,19 @@ public class StatusBarBroadcastReceiver extends BroadcastReceiver {
     public static String STATUS_BAR_BTN_DEACTIVATE_CLICK_ACTION = "com.exory550.dns.receiver.StatusBarBroadcastReceiver.STATUS_BAR_BTN_DEACTIVATE_CLICK_ACTION";
     public static String STATUS_BAR_BTN_SETTINGS_CLICK_ACTION = "com.exory550.dns.receiver.StatusBarBroadcastReceiver.STATUS_BAR_BTN_SETTINGS_CLICK_ACTION";
 
+    public static String STATUS_BAR_BTN_PAUSE_CLICK_ACTION = "com.exory550.dns.receiver.StatusBarBroadcastReceiver.STATUS_BAR_BTN_PAUSE_CLICK_ACTION";
+    public static String STATUS_BAR_BTN_RESUME_CLICK_ACTION = "com.exory550.dns.receiver.StatusBarBroadcastReceiver.STATUS_BAR_BTN_RESUME_CLICK_ACTION";
+
     @Override
     public void onReceive(Context context, Intent intent) {
+        if (intent.getAction().equals(STATUS_BAR_BTN_PAUSE_CLICK_ACTION)) {
+            Daedalus.pauseService(context, 5);
+        }
+        // Also sent by the alarm; ignored if the pause is already over or was cancelled
+        if (intent.getAction().equals(STATUS_BAR_BTN_RESUME_CLICK_ACTION)
+                && DaedalusVpnService.getPausedUntil() != 0) {
+            Daedalus.activateService(context);
+        }
         if (intent.getAction().equals(STATUS_BAR_BTN_DEACTIVATE_CLICK_ACTION)) {
             Daedalus.deactivateService(context);
         }

@@ -1,6 +1,9 @@
 package com.exory550.dns.activity;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.content.Context;
 import android.content.Intent;
 import android.net.VpnService;
@@ -102,6 +105,13 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         ((TextView) navigationView.getHeaderView(0).findViewById(R.id.textView_nav_git_commit)).setText(getString(R.string.nav_git_commit) + " " + BuildConfig.GIT_COMMIT);
 
         updateUserInterface(getIntent());
+
+        // Android 13 and newer hide notifications until the user allows them
+        if (Build.VERSION.SDK_INT >= 33 && savedInstanceState == null
+                && Daedalus.getPrefs().getBoolean("settings_notification", true)
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        }
     }
 
     private void switchFragment(Class fragmentClass) {

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0
+
+### Added
+- Pause protection for 5 or 15 minutes, then it turns itself back on
+- Today's request and blocked counts on the home screen (Advanced Mode, stored only on the device)
+- SociaBuzz link to support development
+
+### Changed
+- Targets Android 14 and asks for the notification permission on Android 13 and newer
+
+### Fixed
+- Running in the foreground and activating on boot now start a proper foreground service
+- The Quick Settings tile is available to the system
+
 ## 1.0.0
 
 First stable release.

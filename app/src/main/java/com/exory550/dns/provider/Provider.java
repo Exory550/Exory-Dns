@@ -6,6 +6,7 @@ import com.exory550.dns.Daedalus;
 import com.exory550.dns.service.DaedalusVpnService;
 import com.exory550.dns.util.Logger;
 import com.exory550.dns.util.RuleResolver;
+import com.exory550.dns.util.Stats;
 import org.minidns.dnsmessage.DnsMessage;
 import org.minidns.record.A;
 import org.minidns.record.AAAA;
@@ -127,6 +128,7 @@ public abstract class Provider {
                 Logger.logException(e);
             }
         }
+        Stats.countQuery();
         logIfBlocked(responsePayload);
         UdpPacket udpOutPacket = (UdpPacket) requestPacket.getPayload();
         UdpPacket.Builder payLoadBuilder = new UdpPacket.Builder(udpOutPacket)
@@ -177,6 +179,7 @@ public abstract class Provider {
                     // The text is a literal address, so this does not look anything up
                     InetAddress address = InetAddress.getByName(record.getPayload().toString());
                     if (address.isAnyLocalAddress() || address.isLoopbackAddress()) {
+                        Stats.countBlocked();
                         Logger.blocked(name);
                         return;
                     }
