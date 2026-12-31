@@ -39,6 +39,8 @@
 
 Requires Android 5.0 or newer. Download the APK from [Releases](https://github.com/Exory550/Exory-Dns/releases) and accept the VPN request on first activation.
 
+Exory DNS is also available on [Uptodown](https://exory-dns.en.uptodown.com/android).
+
 The VPN runs locally on your device and is only used to direct DNS. It does not hide your IP address.
 
 ### Install and update with Obtainium
