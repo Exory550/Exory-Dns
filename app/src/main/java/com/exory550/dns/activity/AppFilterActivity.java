@@ -1,6 +1,7 @@
 package com.exory550.dns.activity;
 
-import android.annotation.SuppressLint;
+import android.content.Intent;
+import android.content.pm.ResolveInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -24,7 +25,8 @@ import com.exory550.dns.Daedalus;
 import com.exory550.dns.R;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 
@@ -105,22 +107,30 @@ public class AppFilterActivity extends AppCompatActivity {
                     pkg.applicationInfo.loadIcon(packageManager)
             ));
         }
+        // Apps with an icon first, as those are the ones people look for; then by name
+        HashSet<String> launchable = new HashSet<>();
+        Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        for (ResolveInfo info : packageManager.queryIntentActivities(launcher, 0)) {
+            launchable.add(info.activityInfo.packageName);
+        }
+        Collections.sort(appObjects, (first, second) -> {
+            boolean firstShown = launchable.contains(first.appPackageName);
+            if (firstShown != launchable.contains(second.appPackageName)) {
+                return firstShown ? -1 : 1;
+            }
+            return first.appName.compareToIgnoreCase(second.appName);
+        });
         return appObjects;
     }
 
     private class RecyclerViewAdapter extends RecyclerView.Adapter<RecyclerViewHolder> {
         private ArrayList<AppObject> appList = new ArrayList<>();
-        @SuppressLint("UseSparseArrays")
-        private HashMap<Integer, Boolean> checkStatus = new HashMap<>();
 
         void updateList(ArrayList<AppObject> appObjects) {
-            appList = appObjects;
-            for (int i = 0; i < appObjects.size(); i++) {
-                if (Daedalus.configurations.getAppObjects().contains(appObjects.get(i).appPackageName)) {
-                    checkStatus.put(i, true);
-                }
-            }
-            runOnUiThread(this::notifyDataSetChanged);
+            runOnUiThread(() -> {
+                appList = appObjects;
+                notifyDataSetChanged();
+            });
         }
 
         @NonNull
@@ -135,23 +145,17 @@ public class AppFilterActivity extends AppCompatActivity {
             String packageName = appList.get(position).appPackageName;
             holder.appName.setText(appList.get(position).appName);
             holder.appIcon.setImageDrawable(appList.get(position).appIcon);
-            holder.appPackageName = packageName;
+            // Rows are reused, so detach the old listener before changing the box
             holder.appCheck.setOnCheckedChangeListener(null);
-            if (Daedalus.configurations.getAppObjects().contains(packageName)) {
-                holder.appCheck.setChecked(true);
-            }
+            holder.appCheck.setChecked(Daedalus.configurations.getAppObjects().contains(packageName));
             holder.appCheck.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                if (isChecked) {
-                    checkStatus.put(position, true);
-                } else {
-                    checkStatus.remove(position);
+                ArrayList<String> selected = Daedalus.configurations.getAppObjects();
+                if (!isChecked) {
+                    selected.remove(packageName);
+                } else if (!selected.contains(packageName)) {
+                    selected.add(packageName);
                 }
             });
-            if (checkStatus != null && checkStatus.containsKey(position)) {
-                holder.appCheck.setChecked(true);
-            } else {
-                holder.appCheck.setChecked(false);
-            }
         }
 
         @Override
@@ -164,7 +168,6 @@ public class AppFilterActivity extends AppCompatActivity {
         private ImageView appIcon;
         private TextView appName;
         private CheckBox appCheck;
-        private String appPackageName;
 
         RecyclerViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -176,13 +179,7 @@ public class AppFilterActivity extends AppCompatActivity {
 
         @Override
         public void onClick(View v) {
-            if (appCheck.isChecked()) {
-                appCheck.setChecked(false);
-                Daedalus.configurations.getAppObjects().remove(appPackageName);
-            } else {
-                appCheck.setChecked(true);
-                Daedalus.configurations.getAppObjects().add(appPackageName);
-            }
+            appCheck.toggle();
         }
     }
 }

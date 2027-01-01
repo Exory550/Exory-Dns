@@ -245,7 +245,7 @@ public class DaedalusVpnService extends VpnService implements Runnable {
                     .addAction(R.drawable.ic_security, getResources().getString(R.string.button_pause_5),
                             receiverIntent(StatusBarBroadcastReceiver.STATUS_BAR_BTN_PAUSE_CLICK_ACTION))
                     .addAction(R.drawable.ic_settings, getResources().getString(R.string.action_settings),
-                            receiverIntent(StatusBarBroadcastReceiver.STATUS_BAR_BTN_SETTINGS_CLICK_ACTION));
+                            settingsIntent());
             if (foreground) {
                 startForeground(NOTIFICATION_ACTIVATED, builder.build());
             } else {
@@ -455,6 +455,15 @@ public class DaedalusVpnService extends VpnService implements Runnable {
                 .setContentIntent(PendingIntent.getActivity(this, 0,
                         new Intent(this, MainActivity.class), getPendingIntent(PendingIntent.FLAG_UPDATE_CURRENT)));
         return builder;
+    }
+
+    /** Android 12 and newer do not let a receiver open a screen from a notification. */
+    private PendingIntent settingsIntent() {
+        // Its own request code, or it would replace the extras of the notification's tap intent
+        return PendingIntent.getActivity(this, 1,
+                new Intent(this, MainActivity.class)
+                        .putExtra(MainActivity.LAUNCH_FRAGMENT, MainActivity.FRAGMENT_SETTINGS),
+                getPendingIntent(PendingIntent.FLAG_UPDATE_CURRENT));
     }
 
     private PendingIntent receiverIntent(String action) {

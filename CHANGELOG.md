@@ -16,6 +16,8 @@
 ### Fixed
 - Running in the foreground and activating on boot now start a proper foreground service
 - The Quick Settings tile is available to the system
+- The app filter lists your installed apps on Android 11 and newer, and keeps boxes ticked directly
+- The Settings button in the notification opens the settings screen again
 
 ## 1.0.0
 
