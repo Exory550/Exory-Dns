@@ -285,7 +285,11 @@ public class DaedalusVpnService extends VpnService implements Runnable {
         // The handler sleeps together with the phone, so an alarm backs it up
         AlarmManager alarm = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
         PendingIntent resume = receiverIntent(StatusBarBroadcastReceiver.STATUS_BAR_BTN_RESUME_CLICK_ACTION);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        // An inexact alarm can be held back for many minutes while the phone is idle
+        boolean exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarm.canScheduleExactAlarms();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && exact) {
+            alarm.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, resumeAt, resume);
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             alarm.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, resumeAt, resume);
         } else {
             alarm.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, resumeAt, resume);
